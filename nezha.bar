@@ -4,7 +4,7 @@
      notch="true"
      keep-alive="true"
      category="monitoring"
-     version="2.2.0"
+     version="2.2.1"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBkPSJNMjEuMSAwdjE4Ni4yTDE1Mi40IDI2OCA0NjMuOCA3OC42IDQ0MS43IDc3VjB6IiBzdHlsZT0iZmlsbC1ydWxlOmV2ZW5vZGQ7Y2xpcC1ydWxlOmV2ZW5vZGQ7ZmlsbDojMGE5NGYyIi8+PHBhdGggZD0iTTE2My45IDM3MCAyMS4xIDI3OS45djEyOC4zTDIzMC43IDUxMmwyMDkuNi0xMDMuOFYxNzUuOEw0OTEgOTMuM3oiIHN0eWxlPSJmaWxsLXJ1bGU6ZXZlbm9kZDtjbGlwLXJ1bGU6ZXZlbm9kZDtmaWxsOiMwMzM4ZDYiLz48L3N2Zz4="
      description="Monitor Nezha servers, service probes, cycle traffic, and live alerts from your menu bar, notch, and desktop widgets."
      license="AGPL-3.0-only"
@@ -159,7 +159,7 @@ Highlights
 - Notch & Auto-Expand Alerts (Plus): Compact status on the wings, hover/click for cluster overview, timed alert highlights, and brief auto-expansion on critical alerts when "Allow automatic notch expansion" is enabled in Display Settings.
 - Background Monitoring, Wake Recovery & Custom Shortcut: Stays active in the background on Metrix.Bar 0.3.4+, automatically reconnects live WebSocket and refreshes after sleep wake on 0.4.1+, and supports an optional global shortcut for instant alert jump + refresh.
 - Native Webhook / Email Alert Feed (Plus Inbox): Bind a Metrix.Bar Inbox to this dashboard and point Nezha's notification channel at it to receive every rule alert (even while your Mac sleeps).
-- Multi-Size Desktop Widgets: Small, Medium, and Large widgets supporting Fleet Overview, Single Server, Cycle Traffic, and Attention modes (enable System Widgets in Settings → Companion Tools).]]>
+- Multi-Size Desktop Widgets: Small, Medium, and Large widgets supporting Fleet Overview, Single Server, Cycle Traffic, and Attention modes (macOS uses the bundled widget extension; manage Windows/Linux companion tools in Settings → Companion Tools).]]>
     <locale lang="zh-Hans"><![CDATA[连接哪吒监控 V2（Nezha Monitoring）面板，支持游客模式或 PAT 认证。本看板只读，不执行终端、文件管理或 MCP 写操作。
 
 快速配置
@@ -172,7 +172,7 @@ Highlights
 - 刘海屏与告警自动展开（Plus）：左右侧翼显示紧凑状态，悬停/点击展开集群概览；发生离线、探针异常、流量预警或高优 Inbox 告警时限时高亮提醒，在显示设置中开启「允许自动展开刘海屏」后还可自动短时展开告警卡片。
 - 后台保活、唤醒恢复与自定义快捷键：在 Metrix.Bar 0.3.4+ 中支持无可见入口后台保活；0.4.1+ 休眠唤醒时自动重置并恢复实时 WebSocket 与全量数据；支持在设置中录制全局快捷键一键跳转告警并刷新。
 - 原生 Webhook / 邮件告警流（Plus 收件箱）：在 Metrix.Bar 创建收件箱并绑定到此实例，将哪吒通知渠道指向该地址，即可在「关注」页接收完整规则告警（含休眠期间）。
-- 多尺寸桌面小组件：支持小、中、大三种尺寸与总览 / 单机 / 周期流量 / 关注四种模式（在「设置 → 配套工具 / Companion Tools」启用系统小组件）；支持安装多个实例分别绑定不同模式或集群。]]></locale>
+- 多尺寸桌面小组件：支持小、中、大三种尺寸与总览 / 单机 / 周期流量 / 关注四种模式（macOS 使用随包扩展，Windows / Linux 可在「设置 → 附属工具」管理）；支持安装多个实例分别绑定不同模式或集群。]]></locale>
     <locale lang="zh-Hant"><![CDATA[連接哪吒監控 V2（Nezha Monitoring）面板，支援訪客模式或 PAT 驗證。本看板嚴格唯讀，不執行終端機、檔案管理或 MCP 寫入操作。
 
 快速設定
@@ -185,7 +185,7 @@ Highlights
 - 瀏海屏與告警自動展開（Plus）：左右側翼顯示精簡狀態，懸停/點擊展開叢集概覽；發生離線、探針異常、流量預警或高優 Inbox 告警時限時高亮提醒，在顯示設定中開啟「允許自動展開瀏海屏」後還可自動短時展開告警卡片。
 - 背景保活、喚醒恢復與自訂快速鍵：在 Metrix.Bar 0.3.4+ 中支援無可見入口背景保活；0.4.1+ 休眠喚醒時自動重置並恢復即時 WebSocket 與全量資料；支援在設定中錄製全域快速鍵一鍵跳轉告警並重新整理。
 - 原生 Webhook / 郵件告警流（Plus 收件匣）：在 Metrix.Bar 建立收件匣並綁定至此實例，將哪吒通知管道指向該位址，即可在「關注」頁接收完整規則告警（含休眠期間）。
-- 多尺寸桌面小工具：支援小、中、大三種尺寸與總覽 / 單機 / 週期流量 / 關注四種模式（在「設定 → Companion Tools」啟用系統小工具）；支援安裝多個實例分別綁定不同模式或叢集。]]></locale>
+- 多尺寸桌面小工具：支援小、中、大三種尺寸與總覽 / 單機 / 週期流量 / 關注四種模式（macOS 使用隨附擴充，Windows / Linux 可在「設定 → 附屬工具 / Companion Tools」管理）；支援安裝多個實例分別綁定不同模式或叢集。]]></locale>
   </docs>
 
   <script apis="app localStorage notification shell websocket clipboard match-media shortcut"><![CDATA[
@@ -1927,6 +1927,7 @@ let hadSnapshot = false;
 let hadServiceSnapshot = false;
 let ws = null;
 let reconnectTimer = null;
+let menuOpenTimer = null;
 let lastTitle = "Nezha";
 let lastWidgetConfig = "";
 let cachedPanelTree = null;
@@ -4870,6 +4871,24 @@ function notchTree(demand) {
   return view;
 }
 
+function openPanelFromMenu() {
+  if (!$metrix || !$metrix.panel || typeof $metrix.panel.open !== "function") return;
+  if (menuOpenTimer) {
+    clearTimeout(menuOpenTimer);
+    menuOpenTimer = null;
+  }
+  const openNow = () => Promise.resolve($metrix.panel.open()).catch(() => null);
+  void openNow();
+  if (typeof setTimeout === "function" && typeof $metrix.panel.state === "function") {
+    menuOpenTimer = setTimeout(() => {
+      menuOpenTimer = null;
+      void Promise.resolve($metrix.panel.state()).catch(() => null).then(st => {
+        if (!st || !st.open) void openNow();
+      });
+    }, 220);
+  }
+}
+
 function trayTree() {
   const t = T();
   const scoped = currentScoped();
@@ -4906,23 +4925,27 @@ function trayTree() {
         if (tab === "servers") selectedServerId = null;
         localStorage.setItem("nezha.tab", activeTab);
         $metrix.invalidate();
-        if ($metrix && $metrix.panel && typeof $metrix.panel.open === "function") {
-          Promise.resolve($metrix.panel.open()).catch(() => {});
-        }
+        openPanelFromMenu();
       },
       onSelectGroup: gid => {
         watchMode = "all";
         selectedGroup = String(gid || "all");
+        activeTab = "servers";
         selectedServerId = null;
         localStorage.setItem("nezha.watchMode", watchMode);
         localStorage.setItem("nezha.group", selectedGroup);
+        localStorage.setItem("nezha.tab", activeTab);
         $metrix.invalidate();
+        openPanelFromMenu();
       },
       onSelectWatch: () => {
         watchMode = "watch";
+        activeTab = "servers";
         selectedServerId = null;
         localStorage.setItem("nezha.watchMode", watchMode);
+        localStorage.setItem("nezha.tab", activeTab);
         $metrix.invalidate();
+        openPanelFromMenu();
       },
       onToggleMask: () => {
         maskTargetsOverride = isServiceTargetMasked() ? "false" : "true";
@@ -5077,6 +5100,10 @@ export default {
       return;
     }
     if (name === "lifecycle" && payload && payload.type === "stop") {
+      if (menuOpenTimer) {
+        clearTimeout(menuOpenTimer);
+        menuOpenTimer = null;
+      }
       disconnectWS();
       if (registeredShortcut && $metrix && typeof $metrix.unregisterShortcut === "function") {
         const prev = registeredShortcut;
