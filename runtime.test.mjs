@@ -23,6 +23,7 @@ function loadDashboard({
   subscription = "plus",
   inboxMock = null,
   storage: initialStorage = {},
+  panelStateFn = null,
 }) {
   const source = fs.readFileSync(new URL("./nezha.bar", import.meta.url), "utf8");
   const match = source.match(/<script[^>]*><!\[CDATA\[([\s\S]*)\]\]><\/script>/);
@@ -65,6 +66,7 @@ function loadDashboard({
     async unregisterShortcut(accel) { unregisteredShortcuts.push(String(accel)); },
     panel: {
       async open() { panelOpens.push(Date.now()); return { open: true }; },
+      ...(panelStateFn ? { async state() { return panelStateFn(); } } : {}),
     },
     notch: {
       async setState(state, options) {
@@ -1875,7 +1877,7 @@ test("Plus Inbox coalesces multi-message arrivals, silences info-only batches, a
 test("bar source declares keep-alive, shortcut api, and zh-Hans / zh-Hant locales for title, description, inputs, and docs", () => {
   const raw = fs.readFileSync(new URL("./nezha.bar", import.meta.url), "utf8");
   assert.match(raw, /<bar\b[\s\S]*?\bkeep-alive="true"/);
-  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.2\.0"/);
+  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.2\.1"/);
   assert.match(raw, /<input\s+name="hideTrayWhenHealthy"\s+type="bool"/);
   assert.match(raw, /<input\s+name="quickShortcut"\s+type="shortcut"/);
   assert.match(raw, /<script\s+apis="[^"]*\bshortcut\b[^"]*">/);
@@ -1933,12 +1935,14 @@ test("0.4.1 tray menu hides default refresh, switches groups/tabs via submenus, 
   assert.equal(hkItem.badge, "1");
   hkItem.onClick();
   assert.equal(storage.get("nezha.group"), "10");
+  assert.equal(storage.get("nezha.tab"), "servers");
+  assert.equal(panelOpens.length, 1);
 
   const viewsMenu = tray.menu.find(i => i.id === "views");
   const svcTab = viewsMenu.items.find(i => i.id === "tab-services");
   svcTab.onClick();
   assert.equal(storage.get("nezha.tab"), "services");
-  assert.equal(panelOpens.length, 1);
+  assert.equal(panelOpens.length, 2);
 
   const maskItem = tray.menu.find(i => i.id === "mask-targets");
   assert.equal(maskItem.keepOpen, true);
@@ -2039,4 +2043,35 @@ test("quickShortcut registers, updates, unregisters on stop, and opens Alerts vs
 
   await dashboard.event("lifecycle", { type: "stop" });
   assert.deepEqual(unregisteredShortcuts, ["CmdOrCtrl+Shift+N", "CmdOrCtrl+Alt+N"]);
+});
+
+test("tray menu panel open retries after macOS menu dismissal when panel did not stay open", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  let isOpen = false;
+  const { dashboard, panelOpens } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "render.tray.menu.id": true },
+    panelStateFn: () => ({ open: isOpen }),
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+  const viewsMenu = dashboard.render(env).tray.menu.find(i => i.id === "views");
+  const trafficTab = viewsMenu.items.find(i => i.id === "tab-traffic");
+
+  // Case 1: menu dismissal swallows first open -> state() still false at 220ms -> retries once
+  isOpen = false;
+  trafficTab.onClick();
+  assert.equal(panelOpens.length, 1);
+  t.mock.timers.tick(220);
+  await new Promise(r => setImmediate(r));
+  assert.equal(panelOpens.length, 2);
+
+  // Case 2: first open stays open -> state() is true at 220ms -> no second call
+  isOpen = true;
+  trafficTab.onClick();
+  assert.equal(panelOpens.length, 3);
+  t.mock.timers.tick(220);
+  await new Promise(r => setImmediate(r));
+  assert.equal(panelOpens.length, 3);
 });

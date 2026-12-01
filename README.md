@@ -104,13 +104,13 @@ metrixbar://install?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbluenight91%2F
 
 PAT 在管理前端 **设置 → API Tokens** 创建；Token 只会保存在系统凭据库（secret input），不会出现在源码或日志中。
 
-在 Metrix.Bar **设置 → Companion Tools（配套工具）** 启用系统小组件后，在系统小组件选择器中添加 **Metrix.Bar** 并选择 **Nezha**，即可放置桌面卡片。macOS 需要 14+ 与 Metrix.Bar 0.2.0+；Windows 11 22H2+ 和 KDE Plasma 6 的支持范围以 Metrix.Bar 文档为准。Metrix.Bar 0.3+ 支持安装多个 Nezha 实例以同时放置不同模式的小组件；系统控制刷新时机，仅 Widget 保持活跃时最快每分钟更新一次。看板标题、简介、配置说明（`<docs>`）以及全部设置标签、选项和帮助文本均已通过 `<locale lang="zh-Hans">` 与 `<locale lang="zh-Hant">` 适配 Metrix.Bar 简体中文、繁体中文与英文界面（0.3.3+ 自动切换，旧版平滑回退）。
+在系统小组件选择器中添加 **Metrix.Bar** 并选择 **Nezha**，即可放置桌面卡片（macOS 14+ 使用随包小组件扩展；Windows 11 22H2+ 与 Linux 可在 Metrix.Bar **设置 → 附属工具（Companion Tools）** 检查或修复系统集成状态）。Metrix.Bar 0.3+ 支持安装多个 Nezha 实例以同时放置不同模式的小组件；系统控制刷新时机，仅 Widget 保持活跃时最快每分钟更新一次。看板标题、简介、配置说明（`<docs>`）以及全部设置标签、选项和帮助文本均已通过 `<locale lang="zh-Hans">` 与 `<locale lang="zh-Hant">` 适配 Metrix.Bar 简体中文、繁体中文与英文界面（0.3.3+ 自动切换，旧版平滑回退）。
 
 ## 开发
 
 ```sh
 git clone https://github.com/bluenight91/nezha-metrix-bar
-node --test helpers.test.mjs runtime.test.mjs   # 纯函数 + 真实 .bar 脚本运行时测试（117 个）
+node --test helpers.test.mjs runtime.test.mjs   # 纯函数 + 真实 .bar 脚本运行时测试（118 个）
 ```
 
 - `nezha.bar` — 看板本体（单文件，协议 v0）
