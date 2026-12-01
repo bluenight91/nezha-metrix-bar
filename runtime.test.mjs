@@ -35,6 +35,8 @@ function loadDashboard({
   const notchStates = [];
   const toasts = [];
   const copied = [];
+  const registeredShortcuts = [];
+  const unregisteredShortcuts = [];
   const storage = new Map(Object.entries(initialStorage));
   class MockWebSocket {
     constructor(url) {
@@ -59,6 +61,8 @@ function loadDashboard({
     openURL() {},
     toast(msg) { toasts.push(String(msg)); },
     subscription() { return subscription; },
+    async registerShortcut(accel) { registeredShortcuts.push(String(accel)); },
+    async unregisterShortcut(accel) { unregisteredShortcuts.push(String(accel)); },
     panel: {
       async open() { panelOpens.push(Date.now()); return { open: true }; },
     },
@@ -109,7 +113,7 @@ function loadDashboard({
     $metrix: metrixHost,
   });
   vm.runInContext(code, context);
-  return { dashboard: context.dashboard, sockets, notifications, invalidations, panelOpens, notchStates, toasts, copied, storage, context };
+  return { dashboard: context.dashboard, sockets, notifications, invalidations, panelOpens, notchStates, toasts, copied, registeredShortcuts, unregisteredShortcuts, storage, context };
 }
 
 test("changing Dashboard URL closes the old WebSocket before connecting", async () => {
@@ -990,8 +994,10 @@ test("notchMetric supports stacked_rate, down, and up right-wing modes", async t
   const stacked = dashboard.render({ inputs: { baseURL: "https://one.example.com", notchMetric: "stacked_rate" } }).notch.compact.trailing;
   assert.equal(stacked.type, "Column");
   assert.equal(stacked.children.length, 2);
-  assert.ok(stacked.children[0].props.text.startsWith("↑"));
-  assert.ok(stacked.children[1].props.text.startsWith("↓"));
+  assert.equal(stacked.children[0].type, "Row");
+  assert.equal(stacked.children[0].children[0].props.text, "↑");
+  assert.equal(stacked.children[1].type, "Row");
+  assert.equal(stacked.children[1].children[0].props.text, "↓");
 
   const down = dashboard.render({ inputs: { baseURL: "https://one.example.com", notchMetric: "down" } }).notch.compact.trailing;
   assert.equal(down.type, "Text");
@@ -1866,16 +1872,171 @@ test("Plus Inbox coalesces multi-message arrivals, silences info-only batches, a
   assert.equal(notchStates[0].state, "expanded");
 });
 
-test("bar source declares keep-alive and zh-Hans / zh-Hant locales for title, description, inputs, and docs", () => {
+test("bar source declares keep-alive, shortcut api, and zh-Hans / zh-Hant locales for title, description, inputs, and docs", () => {
   const raw = fs.readFileSync(new URL("./nezha.bar", import.meta.url), "utf8");
   assert.match(raw, /<bar\b[\s\S]*?\bkeep-alive="true"/);
-  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.1\.1"/);
+  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.2\.0"/);
+  assert.match(raw, /<input\s+name="hideTrayWhenHealthy"\s+type="bool"/);
+  assert.match(raw, /<input\s+name="quickShortcut"\s+type="shortcut"/);
+  assert.match(raw, /<script\s+apis="[^"]*\bshortcut\b[^"]*">/);
   assert.match(raw, /<locale\s+lang="zh-Hans"[^>]*title="哪吒监控"/);
   assert.match(raw, /<locale\s+lang="zh-Hant"[^>]*title="哪吒監控"/);
   assert.match(raw, /<docs>[\s\S]*?<locale\s+lang="zh-Hans">/);
   assert.match(raw, /<docs>[\s\S]*?<locale\s+lang="zh-Hant">/);
   const zhHansCount = (raw.match(/<locale\s+lang="zh-Hans"/g) || []).length;
   const zhHantCount = (raw.match(/<locale\s+lang="zh-Hant"/g) || []).length;
-  assert.ok(zhHansCount >= 40, `expected >= 40 zh-Hans locales, got ${zhHansCount}`);
+  assert.ok(zhHansCount >= 42, `expected >= 42 zh-Hans locales, got ${zhHansCount}`);
   assert.equal(zhHantCount, zhHansCount, "every zh-Hans locale entry should have a matching zh-Hant entry");
+});
+
+test("0.4.1 tray menu hides default refresh, switches groups/tabs via submenus, and toggles privacy mask", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  const nowIso = new Date(1760000000000).toISOString();
+  const { dashboard, panelOpens, storage } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: {
+      "render.tray.menu.id": true,
+      "render.tray.menu.icon": true,
+      "render.tray.menu.badge": true,
+      "render.tray.menu.subtitle": true,
+      "render.tray.menu.radio": true,
+      "render.tray.menu.keepOpen": true,
+      "render.tray.menu.shortcut": true,
+      "render.tray.menu.hideDefaultRefresh": true,
+    },
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        return response([
+          { id: 1, name: "hk-1", last_active: nowIso, state: { cpu: 15, mem_used: 100, net_in_speed: 2048, net_out_speed: 1024 }, host: { mem_total: 1000 } },
+          { id: 2, name: "us-1", last_active: nowIso, state: { cpu: 25, mem_used: 200, net_in_speed: 4096, net_out_speed: 2048 }, host: { mem_total: 1000 } },
+        ]);
+      }
+      if (p === "/api/v1/server-group") {
+        return response([
+          { group: { id: 10, name: "HK" }, servers: [1] },
+          { group: { id: 20, name: "US" }, servers: [2] },
+        ]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+  const tray = dashboard.render(env).tray;
+  assert.equal(tray.hideDefaultRefresh, true);
+
+  const grpMenu = tray.menu.find(i => i.id === "groups");
+  assert.ok(grpMenu && Array.isArray(grpMenu.items));
+  const hkItem = grpMenu.items.find(i => i.id === "group-10");
+  assert.equal(hkItem.radio, true);
+  assert.equal(hkItem.badge, "1");
+  hkItem.onClick();
+  assert.equal(storage.get("nezha.group"), "10");
+
+  const viewsMenu = tray.menu.find(i => i.id === "views");
+  const svcTab = viewsMenu.items.find(i => i.id === "tab-services");
+  svcTab.onClick();
+  assert.equal(storage.get("nezha.tab"), "services");
+  assert.equal(panelOpens.length, 1);
+
+  const maskItem = tray.menu.find(i => i.id === "mask-targets");
+  assert.equal(maskItem.keepOpen, true);
+  assert.equal(maskItem.checked, false);
+  maskItem.onClick();
+  assert.equal(storage.get("nezha.maskTargets"), "true");
+  assert.equal(dashboard.render(env).tray.menu.find(i => i.id === "mask-targets").checked, true);
+});
+
+test("hideTrayWhenHealthy hides tray while healthy and restores it immediately on offline alerts", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  let serverLastActive = new Date(1760000000000).toISOString();
+  const { dashboard } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "render.tray.hidden": true },
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        return response([{ id: 1, name: "alpha", last_active: serverLastActive, state: { cpu: 10 }, host: { mem_total: 1000 } }]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+  const env = { inputs: { baseURL: "https://one.example.com", hideTrayWhenHealthy: true } };
+  await dashboard.scheduled(env);
+  assert.equal(dashboard.render(env).tray.hidden, true);
+
+  serverLastActive = new Date(1760000000000 - 120000).toISOString();
+  t.mock.timers.tick(5000);
+  await dashboard.scheduled(env);
+  assert.equal(dashboard.render(env).tray.hidden, undefined);
+});
+
+test("wake resume resets degraded WebSocket and forces full refresh", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  const calls = [];
+  const { dashboard, sockets } = loadDashboard({
+    autoOpen: false,
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      calls.push(p);
+      return response(basicPayload(p));
+    },
+  });
+  const env = { inputs: { baseURL: "https://one.example.com", liveUpdates: true } };
+  await dashboard.scheduled(env);
+  assert.equal(sockets.length, 1);
+
+  // Exhaust 3 WS reconnect attempts so wsDegraded becomes true
+  sockets[0].onclose();
+  t.mock.timers.tick(5000);
+  sockets[1].onclose();
+  t.mock.timers.tick(5000);
+  sockets[2].onclose();
+  t.mock.timers.tick(5000);
+  assert.equal(sockets.length, 3);
+
+  calls.length = 0;
+  await dashboard.scheduled({ ...env, reason: "resume" });
+  assert.equal(sockets.length, 4, "resume should reset wsAttempts and open a fresh WebSocket");
+  assert.ok(calls.includes("/api/v1/server"), "resume should force server refresh");
+  assert.ok(calls.includes("/api/v1/service"), "resume should force service refresh");
+  assert.ok(calls.includes("/api/v1/server-group"), "resume should force metadata refresh");
+});
+
+test("quickShortcut registers, updates, unregisters on stop, and opens Alerts vs Servers on trigger", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  let offline = false;
+  const { dashboard, registeredShortcuts, unregisteredShortcuts, panelOpens, storage } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { shortcut: true },
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        const lastActive = new Date(1760000000000 - (offline ? 120000 : 0)).toISOString();
+        return response([{ id: 1, name: "alpha", last_active: lastActive, state: { cpu: 10 }, host: { mem_total: 1000 } }]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+  await dashboard.scheduled({ inputs: { baseURL: "https://one.example.com", quickShortcut: "CmdOrCtrl+Shift+N" } });
+  assert.deepEqual(registeredShortcuts, ["CmdOrCtrl+Shift+N"]);
+
+  dashboard.event("shortcut", { accelerator: "CmdOrCtrl+Shift+N" });
+  assert.equal(storage.get("nezha.tab"), "servers");
+  assert.equal(panelOpens.length, 1);
+  await new Promise(r => setImmediate(r));
+
+  offline = true;
+  t.mock.timers.tick(5000);
+  await dashboard.scheduled({ inputs: { baseURL: "https://one.example.com", quickShortcut: "CmdOrCtrl+Alt+N" } });
+  assert.deepEqual(unregisteredShortcuts, ["CmdOrCtrl+Shift+N"]);
+  assert.deepEqual(registeredShortcuts, ["CmdOrCtrl+Shift+N", "CmdOrCtrl+Alt+N"]);
+
+  dashboard.event("shortcut", { accelerator: "CmdOrCtrl+Alt+N" });
+  assert.equal(storage.get("nezha.tab"), "alerts");
+  assert.equal(panelOpens.length, 2);
+
+  await dashboard.event("lifecycle", { type: "stop" });
+  assert.deepEqual(unregisteredShortcuts, ["CmdOrCtrl+Shift+N", "CmdOrCtrl+Alt+N"]);
 });
