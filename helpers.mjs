@@ -792,18 +792,6 @@ export function formatCompactNotchValue(metric, summary) {
   return formatShortRate((Number(summary.netDown) || 0) + (Number(summary.netUp) || 0));
 }
 
-function estimateTrayTextWidth(text, fontSize = 9.5) {
-  let units = 0;
-  for (const ch of String(text || "")) {
-    if (ch === ".") units += 0.32;
-    else if (ch === "↑" || ch === "↓") units += 0.62;
-    else if (ch === "%") units += 0.85;
-    else if (/[0-9]/.test(ch)) units += 0.64;
-    else units += 0.68;
-  }
-  return Math.ceil(units * fontSize) + 3;
-}
-
 export function resolvePanelWidth(size) {
   if (size === "small") return 400;
   if (size === "large") return 520;
@@ -858,24 +846,38 @@ export function buildTrayContent({ format, summary, history = [], canIcon = fals
       ? { type: "Chart", props: { type: "area", width: 38, height: 18, strokeWidth: 1.2, series: [{ name: "cpu", points: pts }] }, children: [] }
       : null;
     const label = `${Math.round(Number(summary?.avgCpu) || 0)}%`;
-    const labelWidth = Math.max(24, Math.min(40, estimateTrayTextWidth(label, 12)));
+    const labelWidth = 34;
+    const labelBox = {
+      type: "Row",
+      props: { width: labelWidth, height: 22, alignItems: "center", justify: "end" },
+      children: [{ type: "Text", props: { text: label, fontSize: 12, fontWeight: 600 }, children: [] }],
+    };
     const parts = [iconNode ? 14 : 0, labelWidth, chart ? 38 : 0].filter(Boolean);
     const width = parts.reduce((a, b) => a + b, 0) + Math.max(0, parts.length - 1) * gap + 2;
     return {
       type: "Row",
       props: { width: Math.max(16, Math.min(240, width)), height: 22, gap, alignItems: "center" },
-      children: [iconNode, { type: "Text", props: { text: label, fontSize: 12, fontWeight: 600 }, children: [] }, chart].filter(Boolean),
+      children: [iconNode, labelBox, chart].filter(Boolean),
     };
   }
-  const upText = `↑${formatShortRate(summary?.netUp)}`;
-  const downText = `↓${formatShortRate(summary?.netDown)}`;
-  const colWidth = Math.max(28, Math.min(46, Math.max(estimateTrayTextWidth(upText, 9.5), estimateTrayTextWidth(downText, 9.5))));
+  const upVal = formatShortRate(summary?.netUp);
+  const downVal = formatShortRate(summary?.netDown);
+  const colWidth = 40;
+  const rateLine = (arrow, val) => ({
+    type: "Row",
+    props: { width: colWidth, alignItems: "center" },
+    children: [
+      { type: "Text", props: { text: arrow, fontSize: 9.5, fontWeight: 500 }, children: [] },
+      { type: "Spacer", props: {}, children: [] },
+      { type: "Text", props: { text: val, fontSize: 9.5, fontWeight: 500 }, children: [] },
+    ],
+  });
   const stacked = {
     type: "Column",
-    props: { width: colWidth, height: 22, justify: "space-between", alignItems: "end" },
+    props: { width: colWidth, height: 22, justify: "space-between" },
     children: [
-      { type: "Text", props: { text: upText, fontSize: 9.5, fontWeight: 500 }, children: [] },
-      { type: "Text", props: { text: downText, fontSize: 9.5, fontWeight: 500 }, children: [] },
+      rateLine("↑", upVal),
+      rateLine("↓", downVal),
     ],
   };
   const pts = format === "rate_spark" ? buildSparkPoints(history, "totalRate", 32) : [];
@@ -1069,4 +1071,215 @@ export function setInboxRead(storeBoxes, inboxId, seq, read) {
   while (e.read.length > INBOX_READ_LIMIT) e.base = Math.max(e.base, e.read.shift());
   e.unread = e.unread.filter(s => s <= e.base).slice(-INBOX_READ_LIMIT);
   return true;
+}
+
+export function shouldHideTrayWhenHealthy({
+  enabled = false,
+  hasBaseURL = false,
+  loadedAt = 0,
+  error = "",
+  forceAuthHint = false,
+  offlineCount = 0,
+  attentionCount = 0,
+  unreadInboxCount = 0,
+} = {}) {
+  if (!enabled) return false;
+  if (!hasBaseURL || !loadedAt) return false;
+  if (error || forceAuthHint) return false;
+  return offlineCount <= 0 && attentionCount <= 0 && unreadInboxCount <= 0;
+}
+
+export function buildTrayMenu({
+  caps = {},
+  t = {},
+  baseURL = "",
+  summary = { online: 0, total: 0, offline: 0 },
+  groups = [],
+  servers = new Map(),
+  byServerGroup = new Map(),
+  selectedGroup = "all",
+  watchMode = "all",
+  watchlist = new Set(),
+  serviceRows = [],
+  cycleTransfers = [],
+  attentionCount = 0,
+  unreadInbox = 0,
+  masked = false,
+  quickShortcut = "",
+  authMode = "guest",
+  liveUpdates = true,
+  wsDegraded = false,
+  actions = {},
+} = {}) {
+  const mk = raw => {
+    const out = { label: raw.label };
+    if (raw.onClick) out.onClick = raw.onClick;
+    if (raw.disabled) out.disabled = true;
+    if (raw.checked !== undefined) out.checked = Boolean(raw.checked);
+    if (raw.danger) out.danger = true;
+    if (raw.items) out.items = raw.items;
+    if (caps.trayMenuId && raw.id) out.id = raw.id;
+    if (caps.trayMenuIcon && raw.icon) out.icon = raw.icon;
+    if (caps.trayMenuBadge && raw.badge) out.badge = String(raw.badge);
+    if (caps.trayMenuSubtitle && raw.subtitle) out.subtitle = String(raw.subtitle);
+    if (caps.trayMenuRadio && raw.radio) out.radio = true;
+    if (caps.trayMenuKeepOpen && raw.keepOpen) out.keepOpen = true;
+    if (caps.trayMenuShortcut && raw.shortcut) out.shortcut = String(raw.shortcut);
+    return out;
+  };
+
+  let hostLabel = "";
+  if (baseURL) {
+    try { hostLabel = new URL(baseURL).host; } catch {}
+  }
+  const failingServices = Array.isArray(serviceRows) ? serviceRows.filter(r => r && r.failing).length : 0;
+  const warnTraffic = Array.isArray(cycleTransfers)
+    ? cycleTransfers.filter(c => Number(c?.usedPct) >= 80 || Boolean(c?.paceWarn)).length
+    : 0;
+  const totalAlerts = (Number(attentionCount) || 0) + (Number(unreadInbox) || 0);
+  const modeHint = baseURL
+    ? (authMode === "pat" ? "PAT · REST" : (liveUpdates && !wsDegraded ? "WS" : "REST"))
+    : "";
+
+  const menu = [
+    mk({
+      id: "refresh",
+      label: t.refresh || "Refresh",
+      icon: "lucide:refresh-cw",
+      subtitle: modeHint || undefined,
+      disabled: !baseURL,
+      onClick: actions.onRefresh,
+    }),
+  ];
+
+  const tabItems = [
+    mk({
+      id: "tab-servers",
+      label: t.tabServers || "Servers",
+      icon: "lucide:server",
+      badge: summary.total > 0 ? `${summary.online}/${summary.total}` : undefined,
+      onClick: () => actions.onOpenTab?.("servers"),
+    }),
+    mk({
+      id: "tab-services",
+      label: t.tabServices || "Services",
+      icon: "lucide:activity",
+      badge: failingServices > 0 ? `!${failingServices}` : (serviceRows.length > 0 ? String(serviceRows.length) : undefined),
+      onClick: () => actions.onOpenTab?.("services"),
+    }),
+    mk({
+      id: "tab-traffic",
+      label: t.tabTraffic || "Traffic",
+      icon: "lucide:arrow-up-down",
+      badge: warnTraffic > 0 ? `!${warnTraffic}` : (cycleTransfers.length > 0 ? String(cycleTransfers.length) : undefined),
+      onClick: () => actions.onOpenTab?.("traffic"),
+    }),
+    mk({
+      id: "tab-alerts",
+      label: t.tabAlerts || "Alerts",
+      icon: "lucide:bell",
+      badge: totalAlerts > 0 ? String(totalAlerts) : undefined,
+      shortcut: quickShortcut || undefined,
+      onClick: () => actions.onOpenTab?.("alerts"),
+    }),
+  ];
+  menu.push(mk({
+    id: "views",
+    label: t.menuViews || "Open View",
+    icon: "lucide:layout-grid",
+    badge: totalAlerts > 0 ? String(totalAlerts) : undefined,
+    items: tabItems,
+  }));
+
+  const groupList = Array.isArray(groups) ? groups : [];
+  const watchCount = watchlist instanceof Set ? watchlist.size : 0;
+  if (groupList.length > 0 || watchCount > 0) {
+    const activeGroup = resolveGroupSelection(selectedGroup, groupList);
+    const activeGroupObj = groupList.find(g => String(g.id) === activeGroup);
+    const activeBadge = watchMode === "watch"
+      ? (t.starred || "Watch")
+      : (activeGroupObj ? activeGroupObj.name : (t.all || "All"));
+    const countGroupServers = gid => {
+      let n = 0;
+      if (servers instanceof Map) {
+        for (const s of servers.values()) {
+          const memberships = byServerGroup instanceof Map ? byServerGroup.get(String(s.id)) : null;
+          if (Array.isArray(memberships) && memberships.some(m => String(m?.id ?? m) === String(gid))) n += 1;
+        }
+      }
+      return n;
+    };
+    const groupItems = [
+      mk({
+        id: "group-all",
+        label: t.all || "All",
+        radio: true,
+        checked: watchMode !== "watch" && activeGroup === "all",
+        badge: servers instanceof Map && servers.size > 0 ? String(servers.size) : undefined,
+        onClick: () => actions.onSelectGroup?.("all"),
+      }),
+    ];
+    if (watchCount > 0) {
+      groupItems.push(mk({
+        id: "group-watch",
+        label: t.starred || "Watch",
+        icon: "lucide:star",
+        radio: true,
+        checked: watchMode === "watch",
+        badge: String(watchCount),
+        onClick: () => actions.onSelectWatch?.(),
+      }));
+    }
+    if (groupList.length > 0) {
+      groupItems.push({ separator: true });
+      for (const g of groupList) {
+        const gid = String(g.id);
+        const cnt = countGroupServers(gid);
+        groupItems.push(mk({
+          id: `group-${gid}`,
+          label: String(g.name || gid),
+          radio: true,
+          checked: watchMode !== "watch" && activeGroup === gid,
+          badge: cnt > 0 ? String(cnt) : undefined,
+          onClick: () => actions.onSelectGroup?.(gid),
+        }));
+      }
+    }
+    menu.push(mk({
+      id: "groups",
+      label: t.menuGroups || "Server Group",
+      icon: "lucide:layers",
+      badge: activeBadge,
+      items: groupItems,
+    }));
+  }
+
+  menu.push({ separator: true });
+  menu.push(mk({
+    id: "mask-targets",
+    label: t.maskTargets || "Mask service URLs & IPs",
+    icon: masked ? "lucide:eye-off" : "lucide:eye",
+    checked: Boolean(masked),
+    keepOpen: true,
+    onClick: actions.onToggleMask,
+  }));
+  menu.push(mk({
+    id: "open-nezha",
+    label: t.openNezha || "Open Nezha",
+    icon: "lucide:external-link",
+    subtitle: hostLabel || undefined,
+    disabled: !baseURL,
+    onClick: actions.onOpenWeb,
+  }));
+  menu.push(mk({
+    id: "clear-watch",
+    label: t.clearWatch || "Clear watchlist",
+    icon: "lucide:trash-2",
+    badge: watchCount > 0 ? String(watchCount) : undefined,
+    disabled: watchCount === 0,
+    danger: watchCount > 0,
+    onClick: actions.onClearWatch,
+  }));
+
+  return menu;
 }

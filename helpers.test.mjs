@@ -58,6 +58,8 @@ import {
   trackInboxArrival,
   isInboxUnread,
   setInboxRead,
+  shouldHideTrayWhenHealthy,
+  buildTrayMenu,
 } from "./helpers.mjs";
 
 test("normalizeBaseURL strips path and adds https", () => {
@@ -868,4 +870,142 @@ test("buildBatchNotificationSummary formats concise zh and en summaries", () => 
   assert.equal(buildBatchNotificationSummary(["alpha", "beta", "gamma", "delta"], "zh"), "alpha、beta、gamma 等 4 项");
   assert.equal(buildBatchNotificationSummary(["alpha", "beta", "gamma", "delta"], "en"), "alpha, beta, gamma +1 more");
   assert.equal(buildBatchNotificationSummary([], "zh"), "");
+});
+
+test("buildTrayContent aligns stacked rate arrows with fixed width so menu bar never jitters", () => {
+  const samples = [
+    { netUp: 0, netDown: 0, avgCpu: 5 },
+    { netUp: 18 * 1024, netDown: 33 * 1024, avgCpu: 20 },
+    { netUp: 112 * 1024, netDown: 135 * 1024, avgCpu: 58 },
+    { netUp: 1023 * 1024 * 1024, netDown: 0, avgCpu: 100 },
+  ];
+  const widths = samples.map(summary => buildTrayContent({
+    format: "stacked_rate",
+    summary,
+    canIcon: true,
+    showIcon: true,
+    brandSvg: "<svg/>",
+  }).props.width);
+  assert.equal(new Set(widths).size, 1, `stacked_rate width should stay constant, got ${widths.join(",")}`);
+
+  const cpuWidths = samples.map(summary => buildTrayContent({
+    format: "cpu_spark",
+    summary,
+    history: [{ ts: 1, cpu: 10, totalRate: 100 }, { ts: 2, cpu: 20, totalRate: 200 }],
+    canIcon: true,
+    showIcon: true,
+    brandSvg: "<svg/>",
+  }).props.width);
+  assert.equal(new Set(cpuWidths).size, 1, `cpu_spark width should stay constant, got ${cpuWidths.join(",")}`);
+
+  const tree = buildTrayContent({
+    format: "stacked_rate",
+    summary: samples[2],
+    canIcon: false,
+    showIcon: false,
+  });
+  assert.equal(tree.type, "Row");
+  assert.equal(tree.props.height, 22);
+  const col = tree.children[0];
+  assert.equal(col.type, "Column");
+  assert.equal(col.props.width, 40);
+  assert.equal(col.children.length, 2);
+  for (const [idx, arrow] of [[0, "↑"], [1, "↓"]]) {
+    const line = col.children[idx];
+    assert.equal(line.type, "Row");
+    assert.equal(line.props.width, col.props.width);
+    assert.equal(line.children[0].type, "Text");
+    assert.equal(line.children[0].props.text, arrow);
+    assert.equal(line.children[1].type, "Spacer");
+    assert.equal(line.children[2].type, "Text");
+  }
+  assert.equal(col.children[0].children[2].props.text, "112K");
+  assert.equal(col.children[1].children[2].props.text, "135K");
+});
+
+test("shouldHideTrayWhenHealthy hides only when enabled, loaded, and free of errors or alerts", () => {
+  const healthy = {
+    enabled: true,
+    hasBaseURL: true,
+    loadedAt: 1760000000000,
+    error: "",
+    forceAuthHint: false,
+    offlineCount: 0,
+    attentionCount: 0,
+    unreadInboxCount: 0,
+  };
+  assert.equal(shouldHideTrayWhenHealthy(healthy), true);
+  assert.equal(shouldHideTrayWhenHealthy({ ...healthy, enabled: false }), false);
+  assert.equal(shouldHideTrayWhenHealthy({ ...healthy, hasBaseURL: false }), false);
+  assert.equal(shouldHideTrayWhenHealthy({ ...healthy, loadedAt: 0 }), false);
+  assert.equal(shouldHideTrayWhenHealthy({ ...healthy, error: "timeout" }), false);
+  assert.equal(shouldHideTrayWhenHealthy({ ...healthy, forceAuthHint: true }), false);
+  assert.equal(shouldHideTrayWhenHealthy({ ...healthy, offlineCount: 1 }), false);
+  assert.equal(shouldHideTrayWhenHealthy({ ...healthy, attentionCount: 1 }), false);
+  assert.equal(shouldHideTrayWhenHealthy({ ...healthy, unreadInboxCount: 2 }), false);
+});
+
+test("buildTrayMenu emits rich 0.4.1 submenus when supported and strips unsupported fields on older hosts", () => {
+  const servers = new Map([["1", { id: 1, name: "hk-1" }], ["2", { id: 2, name: "us-1" }]]);
+  const { groups, byServer } = buildGroupIndex([
+    { group: { id: 10, name: "HK" }, servers: [1] },
+    { group: { id: 20, name: "US" }, servers: [2] },
+  ]);
+  const fullCaps = {
+    trayMenuId: true,
+    trayMenuIcon: true,
+    trayMenuBadge: true,
+    trayMenuSubtitle: true,
+    trayMenuRadio: true,
+    trayMenuKeepOpen: true,
+    trayMenuShortcut: true,
+  };
+  const rich = buildTrayMenu({
+    caps: fullCaps,
+    baseURL: "https://demo.nezha.invalid",
+    summary: { online: 2, total: 2, offline: 0 },
+    groups,
+    servers,
+    byServerGroup: byServer,
+    selectedGroup: "10",
+    watchMode: "all",
+    watchlist: new Set(["1"]),
+    serviceRows: [{ id: 1, failing: true }],
+    cycleTransfers: [{ id: "1:1", usedPct: 86 }],
+    attentionCount: 2,
+    unreadInbox: 1,
+    masked: true,
+    quickShortcut: "CmdOrCtrl+Shift+N",
+  });
+  assert.equal(rich[0].id, "refresh");
+  assert.equal(rich[0].icon, "lucide:refresh-cw");
+  assert.equal(rich[0].subtitle, "WS");
+  const views = rich.find(i => i.id === "views");
+  assert.equal(views.badge, "3");
+  assert.equal(views.items.find(i => i.id === "tab-services").badge, "!1");
+  assert.equal(views.items.find(i => i.id === "tab-traffic").badge, "!1");
+  assert.equal(views.items.find(i => i.id === "tab-alerts").shortcut, "CmdOrCtrl+Shift+N");
+  const grpMenu = rich.find(i => i.id === "groups");
+  assert.equal(grpMenu.badge, "HK");
+  assert.equal(grpMenu.items.find(i => i.id === "group-10").radio, true);
+  assert.equal(grpMenu.items.find(i => i.id === "group-10").checked, true);
+  assert.equal(grpMenu.items.find(i => i.id === "group-10").badge, "1");
+  const maskItem = rich.find(i => i.id === "mask-targets");
+  assert.equal(maskItem.checked, true);
+  assert.equal(maskItem.keepOpen, true);
+
+  const legacy = buildTrayMenu({
+    caps: {},
+    baseURL: "https://demo.nezha.invalid",
+    summary: { online: 2, total: 2, offline: 0 },
+    groups,
+    servers,
+    byServerGroup: byServer,
+  });
+  assert.equal(legacy[0].id, undefined);
+  assert.equal(legacy[0].icon, undefined);
+  assert.equal(legacy[0].subtitle, undefined);
+  const legacyGroups = legacy.find(i => i.label === "Server Group");
+  assert.ok(legacyGroups && Array.isArray(legacyGroups.items));
+  assert.equal(legacyGroups.items[0].radio, undefined);
 });
