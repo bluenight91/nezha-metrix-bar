@@ -4,7 +4,7 @@
      notch="true"
      keep-alive="true"
      category="monitoring"
-     version="2.2.1"
+     version="2.2.2"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBkPSJNMjEuMSAwdjE4Ni4yTDE1Mi40IDI2OCA0NjMuOCA3OC42IDQ0MS43IDc3VjB6IiBzdHlsZT0iZmlsbC1ydWxlOmV2ZW5vZGQ7Y2xpcC1ydWxlOmV2ZW5vZGQ7ZmlsbDojMGE5NGYyIi8+PHBhdGggZD0iTTE2My45IDM3MCAyMS4xIDI3OS45djEyOC4zTDIzMC43IDUxMmwyMDkuNi0xMDMuOFYxNzUuOEw0OTEgOTMuM3oiIHN0eWxlPSJmaWxsLXJ1bGU6ZXZlbm9kZDtjbGlwLXJ1bGU6ZXZlbm9kZDtmaWxsOiMwMzM4ZDYiLz48L3N2Zz4="
      description="Monitor Nezha servers, service probes, cycle traffic, and live alerts from your menu bar, notch, and desktop widgets."
      license="AGPL-3.0-only"
@@ -155,11 +155,11 @@ Quick Setup
 
 Highlights
 - Menu Bar Rich Rendering & Smart Menu (macOS / 0.4.1+): Choose stacked ↑↓ rates (aligned arrows), rate + traffic sparkline, or cluster CPU + trend sparkline; toggle the logo or hide the menu bar while healthy; right-click for stable submenus to switch server groups, jump straight to tabs with live badges, or toggle URL/IP masking.
-- Unified Panel Width & Adaptive Layout: Pick Small (400px), Medium (460px), or Large (520px) flyout width; wide windows and standalone apps automatically switch to a sortable table + live detail split view.
+- Unified Panel Width & First-Frame Adaptive Layout: Pick Small (400px), Medium (460px), or Large (520px) flyout width; wide windows and standalone apps automatically switch to a sortable table + live detail split view. On Metrix.Bar 0.4.2+, env.openMode selects the correct layout before the first frame, with viewport fallback on older hosts.
 - Notch & Auto-Expand Alerts (Plus): Compact status on the wings, hover/click for cluster overview, timed alert highlights, and brief auto-expansion on critical alerts when "Allow automatic notch expansion" is enabled in Display Settings.
 - Background Monitoring, Wake Recovery & Custom Shortcut: Stays active in the background on Metrix.Bar 0.3.4+, automatically reconnects live WebSocket and refreshes after sleep wake on 0.4.1+, and supports an optional global shortcut for instant alert jump + refresh.
 - Native Webhook / Email Alert Feed (Plus Inbox): Bind a Metrix.Bar Inbox to this dashboard and point Nezha's notification channel at it to receive every rule alert (even while your Mac sleeps).
-- Multi-Size Desktop Widgets: Small, Medium, and Large widgets supporting Fleet Overview, Single Server, Cycle Traffic, and Attention modes (macOS uses the bundled widget extension; manage Windows/Linux companion tools in Settings → Companion Tools).]]>
+- Multi-Size Desktop Widgets: Small, Medium, and Large widgets supporting Fleet Overview, Single Server, Cycle Traffic, and Attention modes. On Metrix.Bar 0.4.2+, macOS, Windows, and Linux provide Settings → Companion Tools → Check / Refresh for widget integration. If Check reports that registration or setup is required, run Set Up first and then Refresh. Use this recovery flow after an app update before removing and re-adding a blank card.]]>
     <locale lang="zh-Hans"><![CDATA[连接哪吒监控 V2（Nezha Monitoring）面板，支持游客模式或 PAT 认证。本看板只读，不执行终端、文件管理或 MCP 写操作。
 
 快速配置
@@ -168,11 +168,11 @@ Highlights
 
 主要特性
 - 菜单栏富渲染与增强右键菜单（macOS / 0.4.1+）：支持箭头垂直对齐的双行紧凑速率、迷你流量/CPU 趋势图；可自由开关 Logo 或开启「正常时隐藏菜单栏图标」；右键菜单支持级联子菜单切换分组、带状态徽章直达各标签页与一键打码。
-- 统一面板宽度与自适应布局：提供「菜单栏面板宽度」小（400px）/ 中（460px）/ 大（520px）三档调节，搭配全宽等分标签栏与自适应分组胶囊栏；在宽窗口或独立 App（宽度 ≥ 860）下自动展开左侧可排序表格 + 右侧实时详情双栏视图。
+- 统一面板宽度与首帧自适应布局：提供「菜单栏面板宽度」小（400px）/ 中（460px）/ 大（520px）三档调节，搭配全宽等分标签栏与自适应分组胶囊栏；在宽窗口或独立 App（宽度 ≥ 860）下自动展开左侧可排序表格 + 右侧实时详情双栏视图；Metrix.Bar 0.4.2+ 通过 env.openMode 在首帧确定布局，旧版自动沿用 viewport 回退。
 - 刘海屏与告警自动展开（Plus）：左右侧翼显示紧凑状态，悬停/点击展开集群概览；发生离线、探针异常、流量预警或高优 Inbox 告警时限时高亮提醒，在显示设置中开启「允许自动展开刘海屏」后还可自动短时展开告警卡片。
 - 后台保活、唤醒恢复与自定义快捷键：在 Metrix.Bar 0.3.4+ 中支持无可见入口后台保活；0.4.1+ 休眠唤醒时自动重置并恢复实时 WebSocket 与全量数据；支持在设置中录制全局快捷键一键跳转告警并刷新。
 - 原生 Webhook / 邮件告警流（Plus 收件箱）：在 Metrix.Bar 创建收件箱并绑定到此实例，将哪吒通知渠道指向该地址，即可在「关注」页接收完整规则告警（含休眠期间）。
-- 多尺寸桌面小组件：支持小、中、大三种尺寸与总览 / 单机 / 周期流量 / 关注四种模式（macOS 使用随包扩展，Windows / Linux 可在「设置 → 附属工具」管理）；支持安装多个实例分别绑定不同模式或集群。]]></locale>
+- 多尺寸桌面小组件：支持小、中、大三种尺寸与总览 / 单机 / 周期流量 / 关注四种模式，可安装多个实例分别绑定不同模式或集群。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可通过「设置 → 附属工具 → Check / Refresh」检查和恢复小组件集成；若 Check 提示未注册或需要设置，请先执行 Set Up 再 Refresh。应用更新后卡片空白时，先按此流程恢复，再考虑移除并重新添加卡片。]]></locale>
     <locale lang="zh-Hant"><![CDATA[連接哪吒監控 V2（Nezha Monitoring）面板，支援訪客模式或 PAT 驗證。本看板嚴格唯讀，不執行終端機、檔案管理或 MCP 寫入操作。
 
 快速設定
@@ -181,11 +181,11 @@ Highlights
 
 主要特色
 - 選單列富渲染與增強右鍵選單（macOS / 0.4.1+）：支援箭頭垂直對齊的雙行精簡速率、迷你流量／CPU 趨勢圖；可自由開關 Logo 或啟用「正常時隱藏選單列圖示」；右鍵選單支援階層子選單切換分組、附狀態徽章直達各分頁與一鍵打碼。
-- 統一面板寬度與自適應佈局：提供「選單列面板寬度」小（400px）/ 中（460px）/ 大（520px）三檔調整，搭配全寬等分分頁列與自適應分組膠囊列；在寬視窗或獨立 App（寬度 ≥ 860）下自動展開左側可排序表格 + 右側即時詳情雙欄檢視。
+- 統一面板寬度與首幀自適應佈局：提供「選單列面板寬度」小（400px）/ 中（460px）/ 大（520px）三檔調整，搭配全寬等分分頁列與自適應分組膠囊列；在寬視窗或獨立 App（寬度 ≥ 860）下自動展開左側可排序表格 + 右側即時詳情雙欄檢視；Metrix.Bar 0.4.2+ 透過 env.openMode 在首幀確定佈局，舊版自動沿用 viewport 回退。
 - 瀏海屏與告警自動展開（Plus）：左右側翼顯示精簡狀態，懸停/點擊展開叢集概覽；發生離線、探針異常、流量預警或高優 Inbox 告警時限時高亮提醒，在顯示設定中開啟「允許自動展開瀏海屏」後還可自動短時展開告警卡片。
 - 背景保活、喚醒恢復與自訂快速鍵：在 Metrix.Bar 0.3.4+ 中支援無可見入口背景保活；0.4.1+ 休眠喚醒時自動重置並恢復即時 WebSocket 與全量資料；支援在設定中錄製全域快速鍵一鍵跳轉告警並重新整理。
 - 原生 Webhook / 郵件告警流（Plus 收件匣）：在 Metrix.Bar 建立收件匣並綁定至此實例，將哪吒通知管道指向該位址，即可在「關注」頁接收完整規則告警（含休眠期間）。
-- 多尺寸桌面小工具：支援小、中、大三種尺寸與總覽 / 單機 / 週期流量 / 關注四種模式（macOS 使用隨附擴充，Windows / Linux 可在「設定 → 附屬工具 / Companion Tools」管理）；支援安裝多個實例分別綁定不同模式或叢集。]]></locale>
+- 多尺寸桌面小工具：支援小、中、大三種尺寸與總覽 / 單機 / 週期流量 / 關注四種模式，可安裝多個實例分別綁定不同模式或叢集。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可透過「設定 → 附屬工具 → Check / Refresh」檢查與恢復小工具整合；若 Check 提示未註冊或需要設定，請先執行 Set Up 再 Refresh。應用更新後卡片空白時，先按此流程恢復，再考慮移除並重新加入卡片。]]></locale>
   </docs>
 
   <script apis="app localStorage notification shell websocket clipboard match-media shortcut"><![CDATA[
@@ -3942,9 +3942,9 @@ function serverDetail(s) {
   );
 }
 
-function serversPanel(viewportWidth = 0) {
+function serversPanel(viewportWidth = 0, openMode = "") {
   const t = T();
-  const isWide = viewportWidth >= 860;
+  const isWide = shouldUseWidePanel(viewportWidth, openMode);
   const list = sortServers(currentScoped(true));
   const effectiveView = resolveEffectiveServerView(isWide);
 
@@ -4035,9 +4035,9 @@ function serviceRow(r) {
   );
 }
 
-function servicesPanel(viewportWidth = 0) {
+function servicesPanel(viewportWidth = 0, openMode = "") {
   const t = T();
-  const isWide = viewportWidth >= 860;
+  const isWide = shouldUseWidePanel(viewportWidth, openMode);
   const masked = isServiceTargetMasked();
   const items = [
     { label: t.all, value: "all" },
@@ -4147,9 +4147,9 @@ function cycleCard(c) {
   );
 }
 
-function trafficPanel(viewportWidth = 0) {
+function trafficPanel(viewportWidth = 0, openMode = "") {
   const t = T();
-  const isWide = viewportWidth >= 860;
+  const isWide = shouldUseWidePanel(viewportWidth, openMode);
   const cols = isWide ? 3 : 2;
   const warnCount = cycleTransfers.filter(c => c.pct >= 80).length;
   const summary = h(
@@ -4274,9 +4274,9 @@ function ruleRow(r) {
   );
 }
 
-function alertsPanelFn(viewportWidth = 0) {
+function alertsPanelFn(viewportWidth = 0, openMode = "") {
   const t = T();
-  const isWide = viewportWidth >= 860;
+  const isWide = shouldUseWidePanel(viewportWidth, openMode);
   const scoped = currentScoped();
   const { items, rules } = buildAttention({
     servers: scoped,
@@ -4344,43 +4344,53 @@ function alertsPanelFn(viewportWidth = 0) {
   );
 }
 
-function statusCard() {
+function statusCard(isWide = false) {
   const t = T();
   if (!baseURL) {
-    return panelShell([brandHeader(false)], [
+    return panelShell([brandHeader(isWide)], [
       h("Column", { tw: `gap-2 p-4 rounded-xl bg-background border border-${cardBorder()}` },
         TX(t.setupTitle, { tw: "text-[15px] font-bold text-text" }),
         TX(t.setupDesc, { tw: "text-[12px] text-textMuted" })
       ),
-    ]);
+    ], { isWide });
   }
   if (error && !servers.size) {
-    return panelShell([brandHeader(false)], [
+    return panelShell([brandHeader(isWide)], [
       h("Column", { tw: "gap-3 p-4 rounded-xl bg-background border border-[#ef444455]" },
         TX(forceAuthHint ? t.guestForced : error, { tw: "text-[13px] text-[#ef4444]" }),
         h("Button", { text: t.retry, onClick: launchRefresh })
       ),
-    ]);
+    ], { isWide });
   }
   return null;
 }
 
+function shouldUseWidePanel(viewportWidth, openMode) {
+  if (openMode === "flyout" || openMode === "dialog") return false;
+  if (openMode === "window" || openMode === "fullscreen") {
+    return viewportWidth > 0 ? viewportWidth >= 860 : true;
+  }
+  return viewportWidth >= 860;
+}
+
 function panelTree(env) {
-  const blocked = statusCard();
+  const viewportWidth = Number(env?.viewport?.width) || 0;
+  const openMode = typeof env?.openMode === "string" ? env.openMode : "";
+  const isWide = shouldUseWidePanel(viewportWidth, openMode);
+  const blocked = statusCard(isWide);
   if (blocked) return blocked;
   if (!loadedAt && inflight) {
-    return panelShell([brandHeader(false)], [
+    return panelShell([brandHeader(isWide)], [
       h("Row", { tw: `items-center gap-2 p-4 rounded-xl bg-background border border-${cardBorder()}` },
         h("Spinner", { tw: "size-[13px]" }),
         TX(T().loading, { tw: "text-[12px] text-textMuted" })
       ),
-    ]);
+    ], { isWide });
   }
-  const viewportWidth = Number(env?.viewport?.width) || 0;
-  if (activeTab === "services") return servicesPanel(viewportWidth);
-  if (activeTab === "traffic") return trafficPanel(viewportWidth);
-  if (activeTab === "alerts") return alertsPanelFn(viewportWidth);
-  return serversPanel(viewportWidth);
+  if (activeTab === "services") return servicesPanel(viewportWidth, openMode);
+  if (activeTab === "traffic") return trafficPanel(viewportWidth, openMode);
+  if (activeTab === "alerts") return alertsPanelFn(viewportWidth, openMode);
+  return serversPanel(viewportWidth, openMode);
 }
 
 const WTX = (text, props) => h("Text", { text: String(text), ...(props || {}) });
@@ -5040,8 +5050,11 @@ function handleQuickShortcut() {
   if (baseURL && !inflight) launchRefresh();
 }
 
-function closedPanelSignature() {
+function closedPanelSignature(env) {
+  const viewportWidth = Number(env?.viewport?.width) || 0;
+  const openMode = typeof env?.openMode === "string" ? env.openMode : "";
   return [
+    shouldUseWidePanel(viewportWidth, openMode) ? "wide" : "compact",
     activeTab,
     selectedServerId || "",
     panelWidthPref,
@@ -5080,7 +5093,7 @@ export default {
     syncInputs(env);
     const demand = readOutputs();
     const out = { tray: trayTree() };
-    const panelSig = closedPanelSignature();
+    const panelSig = closedPanelSignature(env);
     const shouldRebuildPanel = !demand.known || demand.panel || !cachedPanelTree || cachedPanelSig !== panelSig;
     if (shouldRebuildPanel) {
       cachedPanelTree = panelTree(env);
