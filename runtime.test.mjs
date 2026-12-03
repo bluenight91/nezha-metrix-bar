@@ -513,6 +513,154 @@ test("panel uses 4-row flyout height above 6 servers, adaptive height at or belo
   assert.ok(findNode(widePanel, node => node.props?.key === "server-table"));
 });
 
+test("explicit openMode controls first-frame panel layout", async t => {
+  const servers = Array.from({ length: 8 }, (_, i) => ({
+    id: i + 1,
+    name: `node-${i + 1}`,
+    online: true,
+    state: { cpu: 12, mem_used: 512, net_in_speed: 1024, net_out_speed: 512, load_1: 0.4 },
+    host: { mem_total: 1024, disk_total: 1024 },
+  }));
+  const { dashboard } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    fetchImpl: async url => {
+      const pathname = new URL(url).pathname;
+      if (pathname === "/api/v1/server") return response(servers);
+      if (pathname === "/api/v1/server-group") {
+        return response([{ group: { id: 1, name: "Core" }, servers: servers.map(server => server.id) }]);
+      }
+      return response(basicPayload(pathname));
+    },
+  });
+  const inputs = { baseURL: "https://one.example.com" };
+  await dashboard.scheduled({ inputs });
+
+  await t.test("window opens wide before its first viewport arrives", () => {
+    const panel = dashboard.render({ inputs, openMode: "window" }).panel;
+    assert.equal(panel.props.preferredWidth, 920);
+    assert.equal(panel.props.preferredHeight, undefined);
+    assert.ok(findNode(panel, node => node.props?.key === "server-table"));
+  });
+
+  await t.test("window follows an already narrow viewport", () => {
+    const panel = dashboard.render({ inputs, openMode: "window", viewport: { width: 800, height: 700 } }).panel;
+    assert.equal(panel.props.preferredWidth, 460);
+    assert.equal(panel.props.preferredHeight, 626);
+    assert.equal(findNode(panel, node => node.props?.key === "server-table"), null);
+  });
+
+  for (const openMode of ["flyout", "dialog"]) {
+    await t.test(`${openMode} stays compact despite a stale wide viewport`, () => {
+      const panel = dashboard.render({ inputs, openMode, viewport: { width: 960, height: 700 } }).panel;
+      assert.equal(panel.props.preferredWidth, 460);
+      assert.equal(panel.props.preferredHeight, 626);
+      assert.equal(findNode(panel, node => node.props?.key === "server-table"), null);
+    });
+  }
+
+  await t.test("missing openMode preserves the legacy viewport fallback", () => {
+    const panel = dashboard.render({ inputs, viewport: { width: 960, height: 700 } }).panel;
+    assert.equal(panel.props.preferredWidth, 960);
+    assert.equal(panel.props.preferredHeight, undefined);
+    assert.ok(findNode(panel, node => node.props?.key === "server-table"));
+  });
+});
+
+
+test("closed panel cache does not reuse a different openMode layout", async () => {
+  const servers = Array.from({ length: 8 }, (_, i) => ({
+    id: i + 1,
+    name: `node-${i + 1}`,
+    online: true,
+    state: { cpu: 12, mem_used: 512, net_in_speed: 1024, net_out_speed: 512, load_1: 0.4 },
+    host: { mem_total: 1024, disk_total: 1024 },
+  }));
+  const outputs = { tray: true, panel: false, widget: { known: true, families: [] } };
+  const { dashboard } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    outputsFn: () => outputs,
+    fetchImpl: async url => {
+      const pathname = new URL(url).pathname;
+      if (pathname === "/api/v1/server") return response(servers);
+      return response(basicPayload(pathname));
+    },
+  });
+  const inputs = { baseURL: "https://one.example.com" };
+  await dashboard.scheduled({ inputs });
+  assert.equal(dashboard.render({ inputs }).panel.props.preferredWidth, 460);
+  assert.equal(dashboard.render({ inputs, openMode: "window" }).panel.props.preferredWidth, 920);
+});
+
+
+test("all tabs preserve openMode layout decisions", async t => {
+  const servers = Array.from({ length: 8 }, (_, i) => ({
+    id: i + 1,
+    name: `node-${i + 1}`,
+    online: true,
+    state: { cpu: 12, mem_used: 512, net_in_speed: 1024, net_out_speed: 512, load_1: 0.4 },
+    host: { mem_total: 1024, disk_total: 1024 },
+  }));
+  const { dashboard } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    fetchImpl: async url => {
+      const pathname = new URL(url).pathname;
+      if (pathname === "/api/v1/server") return response(servers);
+      return response(basicPayload(pathname));
+    },
+  });
+  const inputs = { baseURL: "https://one.example.com" };
+  await dashboard.scheduled({ inputs });
+
+  for (const tab of ["servers", "services", "traffic", "alerts"]) {
+    await t.test(`${tab} uses explicit and fallback modes consistently`, () => {
+      if (tab !== "servers") {
+        const button = findNode(dashboard.render({ inputs }).panel, node => node.props?.key === `main-tab-${tab}`);
+        button.props.onClick();
+      }
+      const windowPanel = dashboard.render({ inputs, openMode: "window" }).panel;
+      assert.equal(windowPanel.props.preferredWidth, 920);
+      const flyoutPanel = dashboard.render({ inputs, openMode: "flyout", viewport: { width: 960, height: 700 } }).panel;
+      assert.equal(flyoutPanel.props.preferredWidth, 460);
+      const legacyPanel = dashboard.render({ inputs, viewport: { width: 960, height: 700 } }).panel;
+      assert.equal(legacyPanel.props.preferredWidth, 960);
+    });
+  }
+});
+
+
+test("openMode also sizes loading and setup first frames", async t => {
+  await t.test("setup uses the wide window shell before configuration", () => {
+    const { dashboard } = loadDashboard({ fetchImpl: async url => response(basicPayload(new URL(url).pathname)) });
+    const panel = dashboard.render({ inputs: { baseURL: "" }, openMode: "window" }).panel;
+    assert.equal(panel.props.preferredWidth, 920);
+  });
+
+  await t.test("loading uses the wide window shell before server data arrives", async () => {
+    let releaseServer;
+    let markRequested;
+    const gate = new Promise(resolve => { releaseServer = resolve; });
+    const requested = new Promise(resolve => { markRequested = resolve; });
+    const { dashboard } = loadDashboard({
+      secrets: { apiToken: "test-token" },
+      fetchImpl: async url => {
+        const pathname = new URL(url).pathname;
+        if (pathname === "/api/v1/server") {
+          markRequested();
+          await gate;
+        }
+        return response(basicPayload(pathname));
+      },
+    });
+    const inputs = { baseURL: "https://one.example.com" };
+    const pending = dashboard.scheduled({ inputs });
+    await requested;
+    const panel = dashboard.render({ inputs, openMode: "window" }).panel;
+    assert.equal(panel.props.preferredWidth, 920);
+    releaseServer();
+    await pending;
+  });
+});
+
 
 function widgetPayload(pathname) {
   if (pathname.endsWith("/metrics")) {
@@ -1877,7 +2025,7 @@ test("Plus Inbox coalesces multi-message arrivals, silences info-only batches, a
 test("bar source declares keep-alive, shortcut api, and zh-Hans / zh-Hant locales for title, description, inputs, and docs", () => {
   const raw = fs.readFileSync(new URL("./nezha.bar", import.meta.url), "utf8");
   assert.match(raw, /<bar\b[\s\S]*?\bkeep-alive="true"/);
-  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.2\.1"/);
+  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.2\.2"/);
   assert.match(raw, /<input\s+name="hideTrayWhenHealthy"\s+type="bool"/);
   assert.match(raw, /<input\s+name="quickShortcut"\s+type="shortcut"/);
   assert.match(raw, /<script\s+apis="[^"]*\bshortcut\b[^"]*">/);

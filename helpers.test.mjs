@@ -48,6 +48,7 @@ import {
   formatCompactNotchValue,
   buildTrayContent,
   resolvePanelWidth,
+  shouldUseWidePanel,
   chooseGroupNavMode,
   shouldUseFullDetailHeight,
   sortServerList,
@@ -571,6 +572,17 @@ test("resolvePanelWidth maps small/medium/large presets and falls back to medium
   assert.equal(resolvePanelWidth(""), 460);
   assert.equal(resolvePanelWidth("unknown"), 460);
   assert.equal(resolvePanelWidth(null), 460);
+});
+
+test("shouldUseWidePanel resolves explicit open modes and legacy viewport fallback", () => {
+  assert.equal(shouldUseWidePanel(0, "window"), true);
+  assert.equal(shouldUseWidePanel(0, "fullscreen"), true);
+  assert.equal(shouldUseWidePanel(800, "window"), false);
+  assert.equal(shouldUseWidePanel(960, "window"), true);
+  assert.equal(shouldUseWidePanel(960, "flyout"), false);
+  assert.equal(shouldUseWidePanel(960, "dialog"), false);
+  assert.equal(shouldUseWidePanel(960, ""), true);
+  assert.equal(shouldUseWidePanel(800, ""), false);
 });
 
 test("chooseGroupNavMode picks bar, scroll, or select based on count and available width", () => {

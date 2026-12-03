@@ -798,6 +798,14 @@ export function resolvePanelWidth(size) {
   return 460;
 }
 
+export function shouldUseWidePanel(viewportWidth, openMode) {
+  if (openMode === "flyout" || openMode === "dialog") return false;
+  if (openMode === "window" || openMode === "fullscreen") {
+    return viewportWidth > 0 ? viewportWidth >= 860 : true;
+  }
+  return viewportWidth >= 860;
+}
+
 export function estimateGroupPillWidth(label) {
   let units = 0;
   for (const ch of Array.from(String(label || ""))) {
