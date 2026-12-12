@@ -4,7 +4,7 @@
      notch="true"
      keep-alive="true"
      category="monitoring"
-     version="2.2.2"
+     version="2.3.0"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBkPSJNMjEuMSAwdjE4Ni4yTDE1Mi40IDI2OCA0NjMuOCA3OC42IDQ0MS43IDc3VjB6IiBzdHlsZT0iZmlsbC1ydWxlOmV2ZW5vZGQ7Y2xpcC1ydWxlOmV2ZW5vZGQ7ZmlsbDojMGE5NGYyIi8+PHBhdGggZD0iTTE2My45IDM3MCAyMS4xIDI3OS45djEyOC4zTDIzMC43IDUxMmwyMDkuNi0xMDMuOFYxNzUuOEw0OTEgOTMuM3oiIHN0eWxlPSJmaWxsLXJ1bGU6ZXZlbm9kZDtjbGlwLXJ1bGU6ZXZlbm9kZDtmaWxsOiMwMzM4ZDYiLz48L3N2Zz4="
      description="Monitor Nezha servers, service probes, cycle traffic, and live alerts from your menu bar, notch, and desktop widgets."
      license="AGPL-3.0-only"
@@ -157,9 +157,10 @@ Highlights
 - Menu Bar Rich Rendering & Smart Menu (macOS / 0.4.1+): Choose stacked ↑↓ rates (aligned arrows), rate + traffic sparkline, or cluster CPU + trend sparkline; toggle the logo or hide the menu bar while healthy; right-click for stable submenus to switch server groups, jump straight to tabs with live badges, or toggle URL/IP masking.
 - Unified Panel Width & First-Frame Adaptive Layout: Pick Small (400px), Medium (460px), or Large (520px) flyout width; wide windows and standalone apps automatically switch to a sortable table + live detail split view. On Metrix.Bar 0.4.2+, env.openMode selects the correct layout before the first frame, with viewport fallback on older hosts.
 - Notch & Auto-Expand Alerts (Plus): Compact status on the wings, hover/click for cluster overview, timed alert highlights, and brief auto-expansion on critical alerts when "Allow automatic notch expansion" is enabled in Display Settings.
-- Background Monitoring, Wake Recovery & Custom Shortcut: Stays active in the background on Metrix.Bar 0.3.4+, automatically reconnects live WebSocket and refreshes after sleep wake on 0.4.1+, and supports an optional global shortcut for instant alert jump + refresh.
-- Native Webhook / Email Alert Feed (Plus Inbox): Bind a Metrix.Bar Inbox to this dashboard and point Nezha's notification channel at it to receive every rule alert (even while your Mac sleeps).
-- Multi-Size Desktop Widgets: Small, Medium, and Large widgets supporting Fleet Overview, Single Server, Cycle Traffic, and Attention modes. On Metrix.Bar 0.4.2+, macOS, Windows, and Linux provide Settings → Companion Tools → Check / Refresh for widget integration. If Check reports that registration or setup is required, run Set Up first and then Refresh. Use this recovery flow after an app update before removing and re-adding a blank card.]]>
+- Background Monitoring, Wake Recovery & Custom Shortcut: Stays active in the background on Metrix.Bar 0.3.4+, automatically reconnects live WebSocket and refreshes after sleep wake on 0.4.1+, recovers smoothly when PAT credential stores unlock on 0.4.5+, and supports an optional global shortcut for instant alert jump + refresh.
+- Native Webhook / Email Alert Feed (Plus Inbox): Bind a Metrix.Bar Inbox to this dashboard and point Nezha's notification channel at it to receive every rule alert (even while your computer sleeps). Syncs automatically on subscription changes (0.4.6+) and opens settings directly when unbound.
+- Quick Settings & Accessibility: One-click Settings buttons for setup and Inbox binding, plus Reduce Motion & Increase Contrast support (0.4.6+).
+- Multi-Size Desktop Widgets: Small, Medium, and Large widgets supporting Fleet Overview, Single Server, Cycle Traffic, and Attention modes, with multicolor SVG logo rendering on Metrix.Bar 0.4.3+. On Metrix.Bar 0.4.2+, macOS, Windows, and Linux provide Settings → Companion Tools → Check / Refresh for widget integration. If Check reports that registration or setup is required, run Set Up first and then Refresh. Use this recovery flow after an app update before removing and re-adding a blank card.]]>
     <locale lang="zh-Hans"><![CDATA[连接哪吒监控 V2（Nezha Monitoring）面板，支持游客模式或 PAT 认证。本看板只读，不执行终端、文件管理或 MCP 写操作。
 
 快速配置
@@ -167,12 +168,13 @@ Highlights
 2. 如站点启用了 force_auth，或需要读取隐藏节点与告警规则，请在哪吒管理端「设置 → API Tokens」创建只读 PAT（nzp_…），勾选 nezha:inventory:read、nezha:server:read、nezha:service:read（可选 nezha:alertrule:read），填入「API Token（PAT）」。令牌仅保存在系统凭据库中。
 
 主要特性
-- 菜单栏富渲染与增强右键菜单（macOS / 0.4.1+）：支持箭头垂直对齐的双行紧凑速率、迷你流量/CPU 趋势图；可自由开关 Logo 或开启「正常时隐藏菜单栏图标」；右键菜单支持级联子菜单切换分组、带状态徽章直达各标签页与一键打码。
+- 菜单栏富渲染与增强右键菜单（macOS / 0.4.1+）：支持箭头垂直对齐的双行紧凑速率、迷你流量/CPU 趋势图；可自由开关 Logo 或开启「正常时隐藏菜单栏图标」；右键菜单支持级联子菜单切换分组、带状态徽章直达各标签页与一鍵打码。
 - 统一面板宽度与首帧自适应布局：提供「菜单栏面板宽度」小（400px）/ 中（460px）/ 大（520px）三档调节，搭配全宽等分标签栏与自适应分组胶囊栏；在宽窗口或独立 App（宽度 ≥ 860）下自动展开左侧可排序表格 + 右侧实时详情双栏视图；Metrix.Bar 0.4.2+ 通过 env.openMode 在首帧确定布局，旧版自动沿用 viewport 回退。
 - 刘海屏与告警自动展开（Plus）：左右侧翼显示紧凑状态，悬停/点击展开集群概览；发生离线、探针异常、流量预警或高优 Inbox 告警时限时高亮提醒，在显示设置中开启「允许自动展开刘海屏」后还可自动短时展开告警卡片。
-- 后台保活、唤醒恢复与自定义快捷键：在 Metrix.Bar 0.3.4+ 中支持无可见入口后台保活；0.4.1+ 休眠唤醒时自动重置并恢复实时 WebSocket 与全量数据；支持在设置中录制全局快捷键一键跳转告警并刷新。
-- 原生 Webhook / 邮件告警流（Plus 收件箱）：在 Metrix.Bar 创建收件箱并绑定到此实例，将哪吒通知渠道指向该地址，即可在「关注」页接收完整规则告警（含休眠期间）。
-- 多尺寸桌面小组件：支持小、中、大三种尺寸与总览 / 单机 / 周期流量 / 关注四种模式，可安装多个实例分别绑定不同模式或集群。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可通过「设置 → 附属工具 → Check / Refresh」检查和恢复小组件集成；若 Check 提示未注册或需要设置，请先执行 Set Up 再 Refresh。应用更新后卡片空白时，先按此流程恢复，再考虑移除并重新添加卡片。]]></locale>
+- 后台保活、唤醒与凭据解锁恢复：在 Metrix.Bar 0.3.4+ 中支持无可见入口后台保活；0.4.1+ 休眠唤醒时自动重置并恢复实时 WebSocket 与全量数据；0.4.5+ 凭据库解锁恢复 PAT 时立即刷新权限域与规则；支持录制全局快捷键一键跳转告警并刷新。
+- 原生 Webhook / 邮件告警流（Plus 收件箱）：在 Metrix.Bar 创建收件箱并绑定到此实例，将哪吒通知渠道指向该地址，即可在「关注」页接收完整规则告警（含设备休眠期间）。支持随订阅状态变化即时同步（0.4.6+）并可一键直达收件箱绑定设置。
+- 一键配置与无障碍适配：未配置或未绑定收件箱时支持一键跳转对应设置页；全面响应减弱动态与提高对比度设置（0.4.6+）。
+- 多尺寸桌面小组件：支持小、中、大三种尺寸与总览 / 单机 / 周期流量 / 关注四种模式，0.4.3+ 小组件显示彩色官方标志；可安装多个实例分别绑定不同模式或集群。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可透過「设置 → 附属工具 → Check / Refresh」检查和恢复小组件集成；若 Check 提示未注册或需要设置，请先执行 Set Up 再 Refresh。应用更新后卡片空白时，先按此流程恢复，再考虑移除並重新添加卡片。]]></locale>
     <locale lang="zh-Hant"><![CDATA[連接哪吒監控 V2（Nezha Monitoring）面板，支援訪客模式或 PAT 驗證。本看板嚴格唯讀，不執行終端機、檔案管理或 MCP 寫入操作。
 
 快速設定
@@ -183,9 +185,10 @@ Highlights
 - 選單列富渲染與增強右鍵選單（macOS / 0.4.1+）：支援箭頭垂直對齊的雙行精簡速率、迷你流量／CPU 趨勢圖；可自由開關 Logo 或啟用「正常時隱藏選單列圖示」；右鍵選單支援階層子選單切換分組、附狀態徽章直達各分頁與一鍵打碼。
 - 統一面板寬度與首幀自適應佈局：提供「選單列面板寬度」小（400px）/ 中（460px）/ 大（520px）三檔調整，搭配全寬等分分頁列與自適應分組膠囊列；在寬視窗或獨立 App（寬度 ≥ 860）下自動展開左側可排序表格 + 右側即時詳情雙欄檢視；Metrix.Bar 0.4.2+ 透過 env.openMode 在首幀確定佈局，舊版自動沿用 viewport 回退。
 - 瀏海屏與告警自動展開（Plus）：左右側翼顯示精簡狀態，懸停/點擊展開叢集概覽；發生離線、探針異常、流量預警或高優 Inbox 告警時限時高亮提醒，在顯示設定中開啟「允許自動展開瀏海屏」後還可自動短時展開告警卡片。
-- 背景保活、喚醒恢復與自訂快速鍵：在 Metrix.Bar 0.3.4+ 中支援無可見入口背景保活；0.4.1+ 休眠喚醒時自動重置並恢復即時 WebSocket 與全量資料；支援在設定中錄製全域快速鍵一鍵跳轉告警並重新整理。
-- 原生 Webhook / 郵件告警流（Plus 收件匣）：在 Metrix.Bar 建立收件匣並綁定至此實例，將哪吒通知管道指向該位址，即可在「關注」頁接收完整規則告警（含休眠期間）。
-- 多尺寸桌面小工具：支援小、中、大三種尺寸與總覽 / 單機 / 週期流量 / 關注四種模式，可安裝多個實例分別綁定不同模式或叢集。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可透過「設定 → 附屬工具 → Check / Refresh」檢查與恢復小工具整合；若 Check 提示未註冊或需要設定，請先執行 Set Up 再 Refresh。應用更新後卡片空白時，先按此流程恢復，再考慮移除並重新加入卡片。]]></locale>
+- 背景保活、喚醒與憑證解鎖恢復：在 Metrix.Bar 0.3.4+ 中支援無可見入口背景保活；0.4.1+ 休眠喚醒時自動重置並恢復即時 WebSocket 與全量資料；0.4.5+ 憑證庫解鎖恢復 PAT 時立即重新整理權限域與規則；支援在設定中錄製全域快速鍵一鍵跳轉告警並重新整理。
+- 原生 Webhook / 郵件告警流（Plus 收件匣）：在 Metrix.Bar 建立收件匣並綁定至此實例，將哪吒通知管道指向該位址，即可在「關注」頁接收完整規則告警（含裝置休眠期間）。支援隨訂閱狀態變化即時同步（0.4.6+）並可一鍵直達收件匣綁定設定。
+- 一鍵設定與輔助使用適配：未設定或未綁定收件匣時支援一鍵跳轉對應設定頁；全面回應減少動態與提高對比設定（0.4.6+）。
+- 多尺寸桌面小工具：支援小、中、大三種尺寸與總覽 / 單機 / 週期流量 / 關注四種模式，0.4.3+ 小工具顯示彩色官方標誌；可安裝多個實例分別綁定不同模式或叢集。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可透過「設定 → 附屬工具 → Check / Refresh」檢查與恢復小工具整合；若 Check 提示未註冊或需要設定，請先執行 Set Up 再 Refresh。應用更新後卡片空白時，先按此流程恢復，再考慮移除並重新加入卡片。]]></locale>
   </docs>
 
   <script apis="app localStorage notification shell websocket clipboard match-media shortcut"><![CDATA[
@@ -220,16 +223,30 @@ const LATENCY_PAL = [
   "#14b8a6",
 ];
 
-function isDarkTheme() {
+function queryMedia(query) {
   try {
-    return !!(globalThis.matchMedia && globalThis.matchMedia("(prefers-color-scheme: dark)").matches);
+    return !!(globalThis.matchMedia && globalThis.matchMedia(query)?.matches);
   } catch {
     return false;
   }
 }
 
+function isDarkTheme() {
+  return queryMedia("(prefers-color-scheme: dark)");
+}
+
+function prefersReducedMotion() {
+  return queryMedia("(prefers-reduced-motion: reduce)");
+}
+
+function prefersHighContrast() {
+  return queryMedia("(prefers-contrast: more)");
+}
+
 function cardBorder() {
-  return isDarkTheme() ? "[#ffffff14]" : "[#00000010]";
+  const dark = isDarkTheme();
+  if (prefersHighContrast()) return dark ? "[#ffffff4d]" : "[#00000042]";
+  return dark ? "[#ffffff14]" : "[#00000010]";
 }
 
 function Line() {
@@ -1541,10 +1558,35 @@ function buildTrayMenu({
   return menu;
 }
 
+function supportsMulticolorWidgetLogo(appVersion) {
+  const m = String(appVersion || "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/);
+  if (!m) return false;
+  const major = Number(m[1]);
+  const minor = Number(m[2]);
+  const patch = Number(m[3]);
+  return major > 0 || minor > 4 || (minor === 4 && patch >= 3);
+}
+
+function shouldPollInbox({
+  hasInboxCap = false,
+  isPlus = false,
+  force = false,
+  lastInboxRefresh = 0,
+  hasBoundBoxes = false,
+  nowMs = Date.now(),
+  intervalMs = 600000,
+} = {}) {
+  if (!hasInboxCap || !isPlus) return false;
+  if (force || !lastInboxRefresh) return true;
+  if (!hasBoundBoxes) return false;
+  return nowMs - lastInboxRefresh >= intervalMs;
+}
+
 const svgIcon = (paths, strokeWidth = 1.9) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
 const BRAND = "<svg xmlns=\"http://www.w3.org/2000/svg\" xml:space=\"preserve\" viewBox=\"0 0 512 512\"><path d=\"M21.1 0v186.2L152.4 268 463.8 78.6 441.7 77V0z\" style=\"opacity:.75;fill-rule:evenodd;clip-rule:evenodd\"/><path d=\"M163.9 370 21.1 279.9v128.3L230.7 512l209.6-103.8V175.8L491 93.3z\" style=\"fill-rule:evenodd;clip-rule:evenodd\"/></svg>";
+const BRAND_COLOR_DATA_URI = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBkPSJNMjEuMSAwdjE4Ni4yTDE1Mi40IDI2OCA0NjMuOCA3OC42IDQ0MS43IDc3VjB6IiBzdHlsZT0iZmlsbC1ydWxlOmV2ZW5vZGQ7Y2xpcC1ydWxlOmV2ZW5vZGQ7ZmlsbDojMGE5NGYyIi8+PHBhdGggZD0iTTE2My45IDM3MCAyMS4xIDI3OS45djEyOC4zTDIzMC43IDUxMmwyMDkuNi0xMDMuOFYxNzUuOEw0OTEgOTMuM3oiIHN0eWxlPSJmaWxsLXJ1bGU6ZXZlbm9kZDtjbGlwLXJ1bGU6ZXZlbm9kZDtmaWxsOiMwMzM4ZDYiLz48L3N2Zz4=";
 
 const ICONS = {
   refresh: svgIcon('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>'),
@@ -1619,6 +1661,8 @@ const I18N = {
     copy: "复制",
     copiedShort: "已复制",
     copied: "已复制到剪贴板",
+    openSettings: "打开设置",
+    openInboxSettings: "绑定收件箱",
     period1d: "1天",
     period7d: "7天",
     period30d: "30天",
@@ -1758,6 +1802,8 @@ const I18N = {
     copy: "Copy",
     copiedShort: "Copied",
     copied: "Copied to clipboard",
+    openSettings: "Open Settings",
+    openInboxSettings: "Bind Inbox",
     period1d: "1d",
     period7d: "7d",
     period30d: "30d",
@@ -1793,7 +1839,7 @@ const I18N = {
     inboxUnread: "Unread",
     inboxEmpty: "Inbox connected — no alerts received yet",
     inboxSetupTitle: "Connect Nezha Webhook / Email Alerts (Plus Inbox)",
-    inboxSetupDesc: "Create a Webhook or Email Inbox in Metrix.Bar, bind it to this dashboard, and configure Nezha's notification channel to receive every rule alert here (even while your Mac sleeps).",
+    inboxSetupDesc: "Create a Webhook or Email Inbox in Metrix.Bar, bind it to this dashboard, and configure Nezha's notification channel to receive every rule alert here (even while your computer sleeps).",
     markRead: "Read",
     markUnread: "Unread",
     deleteBtn: "Delete",
@@ -1935,6 +1981,45 @@ let cachedPanelSig = "";
 let activeNotchActivity = null;
 let networkOnline = true;
 
+const MEDIA_QUERIES = [
+  "(prefers-color-scheme: dark)",
+  "(prefers-reduced-motion: reduce)",
+  "(prefers-contrast: more)",
+];
+let mediaWatchers = [];
+
+function ensureMediaListeners() {
+  if (mediaWatchers.length || typeof globalThis.matchMedia !== "function") return;
+  for (const q of MEDIA_QUERIES) {
+    try {
+      const mql = globalThis.matchMedia(q);
+      if (!mql) continue;
+      const handler = () => {
+        cachedPanelTree = null;
+        cachedPanelSig = "";
+        $metrix.invalidate();
+      };
+      if (typeof mql.addEventListener === "function") {
+        mql.addEventListener("change", handler);
+        mediaWatchers.push({ mql, handler, modern: true });
+      } else if (typeof mql.addListener === "function") {
+        mql.addListener(handler);
+        mediaWatchers.push({ mql, handler, modern: false });
+      }
+    } catch {}
+  }
+}
+
+function teardownMediaListeners() {
+  for (const w of mediaWatchers) {
+    try {
+      if (w.modern && typeof w.mql.removeEventListener === "function") w.mql.removeEventListener("change", w.handler);
+      else if (!w.modern && typeof w.mql.removeListener === "function") w.mql.removeListener(w.handler);
+    } catch {}
+  }
+  mediaWatchers = [];
+}
+
 let capsProbed = false;
 const caps = {
   trayContent: false,
@@ -1950,6 +2035,7 @@ const caps = {
   trayMenuShortcut: false,
   trayMenuHideDefaultRefresh: false,
   shortcut: false,
+  settingsOpen: false,
   notch: null,
   notchActivity: null,
   notchSetState: false,
@@ -1997,7 +2083,7 @@ async function probeCapabilities() {
   };
   const [
     tc, tci, tic, th, tmid, tmicon, tmbadge, tmsub, tmradio, tmkeep, tmsc, tmhdr, sc,
-    notch, na, ns, nsub, ngrp, nsil, wc, ib, im, ir,
+    sopen, notch, na, ns, nsub, ngrp, nsil, wc, ib, im, ir,
   ] = await Promise.all([
     probe("render.tray.content"),
     probe("render.tray.content.icon"),
@@ -2012,6 +2098,7 @@ async function probeCapabilities() {
     probe("render.tray.menu.shortcut"),
     probe("render.tray.menu.hideDefaultRefresh"),
     probe("shortcut"),
+    probe("settings.open"),
     probe("render.notch"),
     probe("render.notch.activity"),
     probe("notch.setState"),
@@ -2036,6 +2123,7 @@ async function probeCapabilities() {
   caps.trayMenuShortcut = tmsc;
   caps.trayMenuHideDefaultRefresh = tmhdr;
   caps.shortcut = sc;
+  caps.settingsOpen = sopen;
   caps.notch = notch;
   caps.notchActivity = na;
   caps.notchSetState = ns;
@@ -2138,6 +2226,13 @@ function sendNotification(title, body, tag, options = {}) {
   } catch {}
 }
 
+function openDashboardSettings(section) {
+  if (!caps.settingsOpen || !$metrix?.settings || typeof $metrix.settings.open !== "function") return;
+  try {
+    Promise.resolve($metrix.settings.open(section ? { section } : undefined)).catch(() => {});
+  } catch {}
+}
+
 async function copyText(text, key = "") {
   const value = String(text || "");
   if (!value) return;
@@ -2233,6 +2328,16 @@ function syncInputs(env) {
     wsAttempts = 0;
     wsEverOpened = false;
     disconnectWS();
+    forceAuthHint = false;
+    error = "";
+    lastServerRefresh = 0;
+    lastServiceRefresh = 0;
+    lastMetadataRefresh = 0;
+    lastAlertRefresh = 0;
+    metricsCache.clear();
+    if (!apiToken) alertRules = [];
+    cachedPanelTree = null;
+    cachedPanelSig = "";
   }
   authMode = apiToken ? "pat" : "guest";
   const nextLive = inputs.liveUpdates !== false && inputs.liveUpdates !== "false";
@@ -2749,7 +2854,14 @@ async function refreshAll({ force = false } = {}) {
   }
   if (force || initial || now - lastMetadataRefresh >= 300000) tasks.push(refreshMetadata());
   if (apiToken && (force || initial || now - lastAlertRefresh >= 60000)) tasks.push(refreshAlertRules());
-  if (caps.inboxBoxes && isPlusSubscription() && (force || !lastInboxRefresh || now - lastInboxRefresh >= 120000)) {
+  if (shouldPollInbox({
+    hasInboxCap: caps.inboxBoxes,
+    isPlus: isPlusSubscription(),
+    force,
+    lastInboxRefresh,
+    hasBoundBoxes: inboxBoxes.length > 0,
+    nowMs: now,
+  })) {
     tasks.push(refreshInbox());
   }
   await Promise.all(tasks);
@@ -3002,16 +3114,17 @@ function totalAlertBadgeCount() {
 }
 
 function iconActionBtn({ key, svg, onClick, disabled, tooltip, active = false, activeColor = "[#0a94f2]", busy = false }) {
-  return h("Column", {
+  return h("ButtonBase", {
     key,
     ...(disabled || !onClick ? {} : { onClick }),
-    ...(tooltip ? { tooltip } : {}),
+    ...(disabled ? { disabled: true } : {}),
+    ...(tooltip ? { label: tooltip, tooltip } : {}),
     tw: `w-7 h-7 rounded-[7px] items-center justify-center shrink-0 ${disabled ? "opacity-40" : "cursor-pointer hover:bg-surfaceHover pressed:bg-surfacePressed"} ${active ? "bg-surfaceHover" : ""}`,
   },
     h("Icon", {
       svg,
       tw: `size-[14px] ${active ? `text-${activeColor}` : "text-textMuted"}`,
-      ...(busy ? {
+      ...(busy && !prefersReducedMotion() ? {
         keyframes: {
           duration: 900,
           repeat: -1,
@@ -3150,7 +3263,10 @@ function tintedStatTile({ key, label, value, valueColor = "text", tintHex = PAL.
     linearGradient: { from: `${tintHex}12`, to: "background", angle: 135 },
   },
     TX(label, { tw: "text-[10.5px] font-medium text-textMuted leading-tight truncate" }),
-    TX(value, { tw: `text-[19px] font-bold leading-tight tabular-nums truncate ${valTw}`, contentTransition: { numeric: true } }),
+    TX(value, {
+      tw: `text-[19px] font-bold leading-tight tabular-nums truncate ${valTw}`,
+      ...(!prefersReducedMotion() ? { contentTransition: { numeric: true } } : {}),
+    }),
     sub ? TX(sub, { tw: "text-[10px] text-textMuted tabular-nums truncate" }) : null
   );
 }
@@ -3182,6 +3298,7 @@ function kpiSparkTile({ key, label, value, valueColor = "text", tintHex = PAL.bl
             legend: false,
             axes: false,
             hover: false,
+            appear: !prefersReducedMotion(),
             strokeWidth: 1.4,
             series: [{ name: sparkKey, color: sparkColor || PAL.sky, points: pts }],
           })
@@ -3549,6 +3666,7 @@ function metricChartCard(title, legendItems, charts, type, height = 140, unit = 
       grid: true,
       hover: true,
       legend: false,
+      appear: !prefersReducedMotion(),
       series: charts,
     })
   );
@@ -4321,7 +4439,15 @@ function alertsPanelFn(viewportWidth = 0, openMode = "") {
             h("Icon", { svg: ICONS.inbox, tw: "size-[13px] text-[#0a94f2]" }),
             TX(t.inboxSetupTitle, { tw: "text-[11.5px] font-semibold text-text" })
           ),
-          TX(t.inboxSetupDesc, { tw: "text-[10.5px] text-textMuted leading-relaxed" })
+          TX(t.inboxSetupDesc, { tw: "text-[10.5px] text-textMuted leading-relaxed" }),
+          caps.settingsOpen ? h("Row", { tw: "pt-1" },
+            h("Button", {
+              key: "btn-open-inbox-settings",
+              text: t.openInboxSettings,
+              tw: "text-[10.5px]",
+              onClick: () => openDashboardSettings("inbox"),
+            })
+          ) : null
         ),
       ];
     }
@@ -4348,9 +4474,16 @@ function statusCard(isWide = false) {
   const t = T();
   if (!baseURL) {
     return panelShell([brandHeader(isWide)], [
-      h("Column", { tw: `gap-2 p-4 rounded-xl bg-background border border-${cardBorder()}` },
+      h("Column", { tw: `gap-2.5 p-4 rounded-xl bg-background border border-${cardBorder()}` },
         TX(t.setupTitle, { tw: "text-[15px] font-bold text-text" }),
-        TX(t.setupDesc, { tw: "text-[12px] text-textMuted" })
+        TX(t.setupDesc, { tw: "text-[12px] text-textMuted" }),
+        caps.settingsOpen ? h("Row", { tw: "pt-1" },
+          h("Button", {
+            key: "btn-open-settings",
+            text: t.openSettings,
+            onClick: () => openDashboardSettings("inputs"),
+          })
+        ) : null
       ),
     ], { isWide });
   }
@@ -4358,7 +4491,14 @@ function statusCard(isWide = false) {
     return panelShell([brandHeader(isWide)], [
       h("Column", { tw: "gap-3 p-4 rounded-xl bg-background border border-[#ef444455]" },
         TX(forceAuthHint ? t.guestForced : error, { tw: "text-[13px] text-[#ef4444]" }),
-        h("Button", { text: t.retry, onClick: launchRefresh })
+        h("Row", { tw: "items-center gap-2" },
+          h("Button", { text: t.retry, onClick: launchRefresh }),
+          caps.settingsOpen ? h("Button", {
+            key: "btn-open-settings-error",
+            text: t.openSettings,
+            onClick: () => openDashboardSettings("inputs"),
+          }) : null
+        )
       ),
     ], { isWide });
   }
@@ -4403,8 +4543,12 @@ const widgetMetricColor = value => {
 };
 
 function widgetHeader(title, badge, badgeColor, compact = false) {
+  const logoSize = compact ? 14 : 15;
+  const logoNode = supportsMulticolorWidgetLogo($metrix?.appVersion)
+    ? h("Image", { src: BRAND_COLOR_DATA_URI, width: logoSize, height: logoSize })
+    : h("Icon", { svg: BRAND, size: logoSize, color: PAL.brand });
   return h("Row", { gap: compact ? 5 : 6, alignItems: "center" },
-    h("Icon", { svg: BRAND, size: compact ? 14 : 15, color: PAL.brand }),
+    logoNode,
     WTX(title, { fontSize: compact ? 12 : 13, fontWeight: 600, maxLines: 1 }),
     h("Spacer"),
     badge ? h("Badge", { text: badge, fontSize: compact ? 9 : 10, ...(badgeColor ? { color: badgeColor } : {}) }) : null
@@ -4684,9 +4828,11 @@ function widgetTrees(demand) {
 
 function notchKpiCard(key, label, value, hexColor, sparkKey, valueHex = "#ffffff") {
   const pts = buildSparkPoints(fleetHistory, sparkKey, 36);
+  const reducedMotion = prefersReducedMotion();
+  const cardBorderCls = prefersHighContrast() ? "border-[#ffffff40]" : "border-[#ffffff16]";
   return h("Column", {
     key,
-    tw: "grow basis-0 min-w-0 rounded-[10px] border border-[#ffffff16] px-2.5 py-2 gap-1",
+    tw: `grow basis-0 min-w-0 rounded-[10px] border ${cardBorderCls} px-2.5 py-2 gap-1`,
     linearGradient: { from: `${hexColor}1a`, to: "#ffffff08", angle: 180 },
   },
     TX(label, { tw: "text-[10px] font-medium text-[#ffffff80] truncate" }),
@@ -4701,6 +4847,7 @@ function notchKpiCard(key, label, value, hexColor, sparkKey, valueHex = "#ffffff
           legend: false,
           axes: false,
           hover: false,
+          appear: !reducedMotion,
           strokeWidth: 1.5,
           series: [{ name: sparkKey, color: hexColor, points: pts }],
         })
@@ -4780,7 +4927,7 @@ function notchTree(demand) {
     const statusText = summary.offline
       ? `${summary.online}/${summary.total} · ${t.offlineCount(summary.offline)}`
       : `${summary.online}/${summary.total} · ${t.allOnline}`;
-    const notchDivider = () => h("Box", { tw: "w-full h-px bg-[#ffffff12] shrink-0" });
+    const notchDivider = () => h("Box", { tw: `w-full h-px ${prefersHighContrast() ? "bg-[#ffffff38]" : "bg-[#ffffff12]"} shrink-0` });
     const cpuValueHex = summary.avgCpu >= 90 ? PAL.red : summary.avgCpu >= 80 ? PAL.amber : "#ffffff";
 
     const listRows = alertEntries.length
@@ -4846,7 +4993,7 @@ function notchTree(demand) {
           h("Icon", {
             svg: ICONS.refresh,
             tw: "size-[13px] text-[#ffffff8c]",
-            ...(inflight ? {
+            ...(inflight && !prefersReducedMotion() ? {
               keyframes: {
                 duration: 900,
                 repeat: -1,
@@ -4872,7 +5019,7 @@ function notchTree(demand) {
             tw: `text-[10px] tabular-nums ${attn.length + unread > 0 ? "text-[#fbbf24]" : "text-[#ffffff59]"}`,
           })
         ),
-        h("Column", { tw: "w-full rounded-[10px] bg-[#ffffff0a] border border-[#ffffff14] overflow-hidden" },
+        h("Column", { tw: `w-full rounded-[10px] bg-[#ffffff0a] border ${prefersHighContrast() ? "border-[#ffffff40]" : "border-[#ffffff14]"} overflow-hidden` },
           ...listRows
         )
       )
@@ -5070,11 +5217,18 @@ function closedPanelSignature(env) {
     alertRules.length,
     inboxAlerts.length,
     isServiceTargetMasked() ? 1 : 0,
+    isDarkTheme() ? 1 : 0,
+    prefersReducedMotion() ? 1 : 0,
+    prefersHighContrast() ? 1 : 0,
+    caps.settingsOpen ? 1 : 0,
+    forceAuthHint ? 1 : 0,
+    error ? 1 : 0,
   ].join("|");
 }
 
 export default {
   async scheduled(env) {
+    ensureMediaListeners();
     syncInputs(env);
     try { $metrix.schedule(refreshSec * 1000); } catch {}
     await detectHostLocale();
@@ -5107,12 +5261,20 @@ export default {
     return out;
   },
   event(name, payload) {
+    if (name === "lifecycle" && payload && payload.type === "start") {
+      ensureMediaListeners();
+      if ($metrix && typeof $metrix.caniuse === "function" && !capsProbed) {
+        void probeCapabilities();
+      }
+      return;
+    }
     if (name === "lifecycle" && payload && payload.type === "expand") {
       if (baseURL && !inflight && Date.now() - loadedAt > 15000) launchRefresh();
       else $metrix.invalidate();
       return;
     }
     if (name === "lifecycle" && payload && payload.type === "stop") {
+      teardownMediaListeners();
       if (menuOpenTimer) {
         clearTimeout(menuOpenTimer);
         menuOpenTimer = null;
@@ -5168,6 +5330,25 @@ export default {
     }
     if (name === "inboxchange") {
       return refreshInbox(payload && Array.isArray(payload.inboxIds) ? payload.inboxIds : null);
+    }
+    if (name === "subscription") {
+      const plus = payload === "free" ? false : (payload === "plus" ? true : isPlusSubscription());
+      if (!plus) {
+        inboxBoxes = [];
+        inboxAlerts = [];
+        inboxBodies.clear();
+        expandedInboxKey = null;
+        inboxLoadingKey = null;
+        lastInboxRefresh = 0;
+        cachedPanelTree = null;
+        cachedPanelSig = "";
+        $metrix.invalidate();
+        return;
+      }
+      lastInboxRefresh = 0;
+      cachedPanelTree = null;
+      cachedPanelSig = "";
+      return refreshInbox();
     }
   },
 };

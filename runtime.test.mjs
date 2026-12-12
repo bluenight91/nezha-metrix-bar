@@ -17,6 +17,7 @@ function loadDashboard({
   autoOpen = false,
   dateImpl = Date,
   platform = "darwin",
+  appVersion = "",
   locale = "zh-CN",
   capabilities = null,
   outputsFn = null,
@@ -24,7 +25,9 @@ function loadDashboard({
   inboxMock = null,
   storage: initialStorage = {},
   panelStateFn = null,
-}) {
+  matchMediaImpl = null,
+  settingsMock = null,
+} = {}) {
   const source = fs.readFileSync(new URL("./nezha.bar", import.meta.url), "utf8");
   const match = source.match(/<script[^>]*><!\[CDATA\[([\s\S]*)\]\]><\/script>/);
   assert.ok(match, "dashboard script exists");
@@ -55,13 +58,14 @@ function loadDashboard({
   }
   const metrixHost = {
     platform,
+    ...(appVersion ? { appVersion } : {}),
     env: { locale },
     secret(name) { return secrets[name] || ""; },
     schedule() {},
     invalidate() { invalidations.push(Date.now()); },
     openURL() {},
     toast(msg) { toasts.push(String(msg)); },
-    subscription() { return subscription; },
+    subscription() { return typeof subscription === "function" ? subscription() : subscription; },
     async registerShortcut(accel) { registeredShortcuts.push(String(accel)); },
     async unregisterShortcut(accel) { unregisteredShortcuts.push(String(accel)); },
     panel: {
@@ -75,6 +79,9 @@ function loadDashboard({
       },
     },
   };
+  if (settingsMock) {
+    metrixHost.settings = settingsMock;
+  }
   if (capabilities) {
     metrixHost.caniuse = async name => Boolean(capabilities[name]);
   }
@@ -84,6 +91,11 @@ function loadDashboard({
   if (inboxMock) {
     metrixHost.inbox = inboxMock;
   }
+  const navigatorObj = {
+    clipboard: {
+      async writeText(text) { copied.push(String(text)); },
+    },
+  };
   const context = vm.createContext({
     console,
     URL,
@@ -95,11 +107,8 @@ function loadDashboard({
     clearTimeout,
     fetch: fetchImpl,
     WebSocket: MockWebSocket,
-    navigator: {
-      clipboard: {
-        async writeText(text) { copied.push(String(text)); },
-      },
-    },
+    ...(matchMediaImpl ? { matchMedia: matchMediaImpl } : {}),
+    navigator: navigatorObj,
     Notification: class {
       constructor(title, options) {
         this.title = title;
@@ -1940,6 +1949,7 @@ test("copy button flips to checkmark feedback and reverts after 1.5s", async t =
 
   const detailBefore = dashboard.render(env).panel;
   const copyBtnBefore = findNode(detailBefore, n => n.props?.key === "detail-copy-1");
+  assert.equal(copyBtnBefore.type, "ButtonBase");
   assert.equal(copyBtnBefore.props.tooltip, "复制");
   copyBtnBefore.props.onClick();
   await new Promise(r => setImmediate(r));
@@ -2022,13 +2032,15 @@ test("Plus Inbox coalesces multi-message arrivals, silences info-only batches, a
   assert.equal(notchStates[0].state, "expanded");
 });
 
-test("bar source declares keep-alive, shortcut api, and zh-Hans / zh-Hant locales for title, description, inputs, and docs", () => {
+test("bar source declares keep-alive, shortcut api, monitoring category, and zh-Hans / zh-Hant locales", () => {
   const raw = fs.readFileSync(new URL("./nezha.bar", import.meta.url), "utf8");
   assert.match(raw, /<bar\b[\s\S]*?\bkeep-alive="true"/);
-  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.2\.2"/);
+  assert.match(raw, /<bar\b[\s\S]*?\bcategory="monitoring"/);
+  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.3\.0"/);
   assert.match(raw, /<input\s+name="hideTrayWhenHealthy"\s+type="bool"/);
   assert.match(raw, /<input\s+name="quickShortcut"\s+type="shortcut"/);
   assert.match(raw, /<script\s+apis="[^"]*\bshortcut\b[^"]*">/);
+  assert.doesNotMatch(raw, /<script\s+apis="[^"]*\bshare\b[^"]*">/);
   assert.match(raw, /<locale\s+lang="zh-Hans"[^>]*title="哪吒监控"/);
   assert.match(raw, /<locale\s+lang="zh-Hant"[^>]*title="哪吒監控"/);
   assert.match(raw, /<docs>[\s\S]*?<locale\s+lang="zh-Hans">/);
@@ -2222,4 +2234,265 @@ test("tray menu panel open retries after macOS menu dismissal when panel did not
   t.mock.timers.tick(220);
   await new Promise(r => setImmediate(r));
   assert.equal(panelOpens.length, 3);
+});
+
+test("0.4.6 Reduce Motion and Increase Contrast adapt animations, borders, and closed panel cache live", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  const state = { dark: false, reducedMotion: false, highContrast: false };
+  const listeners = new Map();
+  const matchMediaImpl = query => {
+    const matches = () => {
+      if (query.includes("prefers-color-scheme: dark")) return state.dark;
+      if (query.includes("prefers-reduced-motion: reduce")) return state.reducedMotion;
+      if (query.includes("prefers-contrast: more")) return state.highContrast;
+      return false;
+    };
+    return {
+      get matches() { return matches(); },
+      addEventListener(evt, fn) {
+        if (evt !== "change") return;
+        const set = listeners.get(query) || new Set();
+        set.add(fn);
+        listeners.set(query, set);
+      },
+      removeEventListener(evt, fn) {
+        if (evt !== "change") return;
+        listeners.get(query)?.delete(fn);
+      },
+    };
+  };
+  let outputs = { tray: true, panel: false, notch: "expanded", widget: { known: true, families: [] } };
+  const { dashboard, invalidations } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "render.notch": true },
+    outputsFn: () => outputs,
+    matchMediaImpl,
+    fetchImpl: async url => response(widgetPayload(new URL(url).pathname)),
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+  t.mock.timers.tick(6000);
+  await dashboard.scheduled(env);
+
+  const normalOut = dashboard.render(env);
+  const normalChart = findNode(normalOut.panel, n => n.type === "Chart");
+  const normalStat = findNode(normalOut.panel, n => n.props?.key === "ov-online");
+  assert.equal(normalChart.props.appear, true);
+  assert.equal(findNode(normalOut.notch.expanded, n => n.type === "Chart").props.appear, true);
+  assert.ok(normalStat.props.tw.includes("border-[#00000010]"));
+
+  // Switch to Alerts tab to inspect tintedStatTile contentTransition
+  findNode(normalOut.panel, n => n.props?.key === "main-tab-alerts").props.onClick();
+  const alertsNormal = dashboard.render(env).panel;
+  const attnTileNormal = findNode(alertsNormal, n => n.props?.key === "al-attn");
+  assert.equal(attnTileNormal.children[1].props.contentTransition?.numeric, true);
+  findNode(alertsNormal, n => n.props?.key === "main-tab-servers").props.onClick();
+  const closedCachedRef = dashboard.render(env).panel;
+
+  // Enable Reduce Motion + Increase Contrast via matchMedia change event while panel is closed
+  state.reducedMotion = true;
+  state.highContrast = true;
+  const invBefore = invalidations.length;
+  for (const fn of listeners.get("(prefers-reduced-motion: reduce)") || []) fn();
+  assert.ok(invalidations.length > invBefore, "matchMedia change must invalidate");
+
+  const a11yOut = dashboard.render(env);
+  assert.notEqual(a11yOut.panel, closedCachedRef, "closed panel cache must rebuild when accessibility prefs change");
+  assert.equal(findNode(a11yOut.panel, n => n.type === "Chart").props.appear, false);
+  assert.equal(findNode(a11yOut.notch.expanded, n => n.type === "Chart").props.appear, false);
+  assert.ok(findNode(a11yOut.panel, n => n.props?.key === "ov-online").props.tw.includes("border-[#00000042]"));
+  assert.ok(JSON.stringify(a11yOut.notch.expanded).includes("border-[#ffffff40]"));
+
+  findNode(a11yOut.panel, n => n.props?.key === "main-tab-alerts").props.onClick();
+  const attnTileReduced = findNode(dashboard.render(env).panel, n => n.props?.key === "al-attn");
+  assert.equal(attnTileReduced.children[1].props.contentTransition, undefined);
+
+  await dashboard.event("lifecycle", { type: "stop" });
+  const remainingListeners = Array.from(listeners.values()).reduce((sum, s) => sum + s.size, 0);
+  assert.equal(remainingListeners, 0, "lifecycle/stop should clean up matchMedia listeners");
+});
+
+test("$metrix.settings.open renders quick settings buttons for setup, auth errors, and unbound Inbox", async () => {
+  const openCalls = [];
+  const { dashboard } = loadDashboard({
+    capabilities: { "settings.open": true, "inbox.boxes": true },
+    inboxMock: { async boxes() { return []; }, async list() { return []; } },
+    settingsMock: { async open(opts) { openCalls.push(opts || {}); } },
+    fetchImpl: async () => response({ error: "ApiErrorUnauthorized" }, 401),
+  });
+
+  // 1. Unconfigured URL setup card
+  await dashboard.scheduled({ inputs: { baseURL: "" } });
+  const setupPanel = dashboard.render({ inputs: { baseURL: "" } }).panel;
+  const setupBtn = findNode(setupPanel, n => n.props?.key === "btn-open-settings");
+  assert.ok(setupBtn);
+  setupBtn.props.onClick();
+  assert.deepEqual(JSON.parse(JSON.stringify(openCalls)), [{ section: "inputs" }]);
+
+  // 2. Auth failure error card
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+  const errPanel = dashboard.render(env).panel;
+  const errBtn = findNode(errPanel, n => n.props?.key === "btn-open-settings-error");
+  assert.ok(errBtn);
+  errBtn.props.onClick();
+  assert.deepEqual(JSON.parse(JSON.stringify(openCalls)), [{ section: "inputs" }, { section: "inputs" }]);
+
+  // 3. Unbound Plus Inbox card in Alerts tab
+  const { dashboard: okDash } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "settings.open": true, "inbox.boxes": true },
+    storage: { "nezha.tab": "alerts" },
+    inboxMock: { async boxes() { return []; }, async list() { return []; } },
+    settingsMock: { async open(opts) { openCalls.push(opts || {}); } },
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  await okDash.scheduled(env);
+  const inboxBtn = findNode(okDash.render(env).panel, n => n.props?.key === "btn-open-inbox-settings");
+  assert.ok(inboxBtn);
+  inboxBtn.props.onClick();
+  assert.deepEqual(JSON.parse(JSON.stringify(openCalls[2])), { section: "inbox" });
+
+  // 4. Unsupported host omits settings buttons
+  const { dashboard: legacyDash } = loadDashboard({
+    capabilities: {},
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  assert.equal(findNode(legacyDash.render({ inputs: { baseURL: "" } }).panel, n => n.props?.key === "btn-open-settings"), null);
+});
+
+test("0.4.6 subscription events clear or reload Inbox and reduce unbound background polling", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  let currentPlan = "plus";
+  let boxesList = [{ id: "box1", name: "Nezha", address: "wh@metrix", paused: false, message_count: 1 }];
+  let boxCalls = 0;
+  const { dashboard } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    subscription: () => currentPlan,
+    capabilities: { "inbox.boxes": true },
+    storage: { "nezha.tab": "alerts" },
+    inboxMock: {
+      async boxes() { boxCalls += 1; return boxesList; },
+      async list() { return boxesList.length ? [{ seq: 1, inbox_id: "box1", source: "webhook", received_at: 1760000000, subject: "" }] : []; },
+      async read() { return Buffer.from(JSON.stringify({ title: "Disk Alert", content: "92%" }), "utf8"); },
+    },
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+  assert.equal(boxCalls, 1);
+  assert.ok(JSON.stringify(dashboard.render(env).panel).includes("Disk Alert"));
+
+  // Within 10-minute fallback window, scheduled ticks do not poll inbox.boxes()
+  t.mock.timers.tick(180_000);
+  await dashboard.scheduled(env);
+  assert.equal(boxCalls, 1);
+
+  // Subscription downgrade clears Inbox state immediately
+  currentPlan = "free";
+  await dashboard.event("subscription", "free");
+  const freeText = JSON.stringify(dashboard.render(env).panel);
+  assert.ok(!freeText.includes("Disk Alert"));
+
+  // Subscription upgrade reloads Inbox with 0 bound boxes, then skips empty background polling
+  boxesList = [];
+  currentPlan = "plus";
+  await dashboard.event("subscription", "plus");
+  assert.equal(boxCalls, 2);
+  t.mock.timers.tick(700_000);
+  await dashboard.scheduled(env);
+  assert.equal(boxCalls, 2, "unbound Inbox should not poll in the background");
+});
+
+test("0.4.5 PAT credential unlock immediately clears auth errors, disconnects WS, and refreshes restricted domains", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  const secrets = {};
+  let forceAuth = true;
+  const calls = [];
+  const { dashboard, sockets } = loadDashboard({
+    secrets,
+    fetchImpl: async (url, init) => {
+      const p = new URL(url).pathname;
+      const auth = init?.headers?.Authorization || "";
+      calls.push(`${p}:${auth ? "pat" : "guest"}`);
+      if (forceAuth && !auth) return response({ error: "ApiErrorUnauthorized" }, 401);
+      if (p === "/api/v1/alert-rule") return response([{ id: 7, name: "Secret Rule", enable: true }]);
+      if (p === "/api/v1/server-group") return response([{ group: { id: 3, name: "Private" }, servers: [1] }]);
+      return response(basicPayload(p));
+    },
+  });
+
+  const env = { inputs: { baseURL: "https://one.example.com", liveUpdates: true } };
+  await dashboard.scheduled(env);
+  assert.ok(JSON.stringify(dashboard.render(env).panel).includes("API Token"));
+
+  // Credential store unlocks and provides PAT without changing baseURL
+  secrets.apiToken = "nzp_unlocked";
+  t.mock.timers.tick(5000);
+  await dashboard.scheduled(env);
+  assert.equal(sockets.length, 1);
+  assert.equal(sockets[0].closed, true, "guest WS must close once PAT unlocks");
+  assert.ok(calls.includes("/api/v1/alert-rule:pat"));
+  assert.ok(calls.includes("/api/v1/server-group:pat"));
+  const unlockedPanel = JSON.stringify(dashboard.render(env).panel);
+  assert.ok(unlockedPanel.includes("one"));
+  assert.ok(unlockedPanel.includes("Private"));
+
+  // Guest-mode cached metadata within 5-minute TTL also refreshes immediately when PAT unlocks
+  const guestSecrets = {};
+  const guestCalls = [];
+  const { dashboard: guestDash, sockets: guestSockets } = loadDashboard({
+    secrets: guestSecrets,
+    autoOpen: true,
+    fetchImpl: async (url, init) => {
+      const p = new URL(url).pathname;
+      const auth = init?.headers?.Authorization || "";
+      guestCalls.push(`${p}:${auth ? "pat" : "guest"}`);
+      if (p === "/api/v1/server-group") {
+        return response(auth ? [{ group: { id: 9, name: "HiddenGroup" }, servers: [1] }] : []);
+      }
+      if (p === "/api/v1/alert-rule") return response([{ id: 8, name: "PAT Rule", enable: true }]);
+      return response(basicPayload(p));
+    },
+  });
+  await guestDash.scheduled(env);
+  assert.equal(guestSockets.length, 1);
+  assert.ok(!guestCalls.some(c => c.endsWith(":pat")));
+
+  guestSecrets.apiToken = "nzp_late_unlock";
+  guestCalls.length = 0;
+  t.mock.timers.tick(5000); // well under 5-minute metadata TTL and 15s service TTL
+  await guestDash.scheduled(env);
+  assert.equal(guestSockets[0].closed, true);
+  assert.ok(guestCalls.includes("/api/v1/server:pat"));
+  assert.ok(guestCalls.includes("/api/v1/service:pat"));
+  assert.ok(guestCalls.includes("/api/v1/server-group:pat"));
+  assert.ok(guestCalls.includes("/api/v1/alert-rule:pat"));
+  assert.ok(JSON.stringify(guestDash.render(env).panel).includes("HiddenGroup"));
+});
+
+test("0.4.3+ desktop widgets render multicolor SVG Image logo and fall back to Icon on older hosts", async () => {
+  const { dashboard: modern } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    appVersion: "0.4.7",
+    fetchImpl: async url => response(widgetPayload(new URL(url).pathname)),
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await modern.scheduled(env);
+  const modernWidget = modern.render(env).widget;
+  for (const family of ["small", "medium", "large"]) {
+    const img = findNode(modernWidget[family], n => n.type === "Image");
+    assert.ok(img, `${family} widget on 0.4.7 should use multicolor Image logo`);
+    assert.ok(img.props.src.startsWith("data:image/svg+xml;base64,"));
+  }
+
+  const { dashboard: legacy } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    appVersion: "0.4.2",
+    fetchImpl: async url => response(widgetPayload(new URL(url).pathname)),
+  });
+  await legacy.scheduled(env);
+  const legacySmall = legacy.render(env).widget.small;
+  assert.equal(findNode(legacySmall, n => n.type === "Image"), null);
+  assert.ok(findNode(legacySmall, n => n.type === "Icon"));
 });

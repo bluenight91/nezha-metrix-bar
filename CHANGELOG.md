@@ -2,6 +2,24 @@
 
 本项目记录重要版本变化。版本号遵循语义化版本。
 
+## 2.3.0 - 2026-12-12
+
+### Added
+
+- **一键直达看板设置（`$metrix.settings.open`）**：在未配置 Dashboard URL、认证失败错误卡片以及 Plus 收件箱未绑定引导卡片中新增快捷设置按钮，同步触发直达 `inputs`（自动聚焦缺失必填项）或 `inbox` 设置页；旧版宿主平滑隐藏按钮。
+- **无障碍外观实时响应（Metrix.Bar 0.4.6+）**：基于已有 `match-media` 能力监听 `prefers-color-scheme`、`prefers-reduced-motion` 与 `prefers-contrast` 变化事件，并在关闭态面板缓存签名中纳入无障碍状态；开启「减弱动态」时自动关闭刷新旋转动画、数字滚动过渡和面板/刘海屏图表入场动画，开启「提高对比度」时增强面板、卡片及刘海屏边框与分割线对比度。
+- **Plus 订阅事件同步与低开销 Inbox 轮询（Metrix.Bar 0.4.6+）**：监听 `event("subscription")` 在升/降级时即时清理或重载 Inbox 数据，未绑定收件箱时跳过后台空轮询、已绑定时以 `inboxchange` 事件驱动为主并将兜底周期延长至 10 分钟。
+- **桌面小组件彩色官方标志（Metrix.Bar 0.4.3+）**：在 0.4.3+ 小组件顶栏改用原生 `Image` 渲染双色矢量标志，旧版本与未知宿主版本保留单色 `Icon` 回退。
+
+### Changed
+
+- **更新安装引导与跨平台文案**：在 `README.md` 补充 `metrixbar://install/nezha?registry=awesome` 一键目录安装链接，并将英文 `<docs>` 与界面文案中的休眠描述由 `"even while your Mac sleeps"` 调整为跨平台的 `"even while your computer sleeps"`（保持 `category="monitoring"` 不变）。
+- **原生按钮图标控件（`ButtonBase`）**：将工具栏图标按钮 `iconActionBtn` 由 `Column` 切换为 `ButtonBase` 并补充无障碍 `label` 与 `disabled` 属性，提升键盘焦点与原生按钮语义一致性。
+
+### Fixed
+
+- **PAT 凭据库解锁自动恢复（Metrix.Bar 0.4.5+）**：当 `apiToken` 从空状态或旧值恢复变化时，自动清除残留的 `forceAuthHint` 与错误提示、关闭游客 WebSocket 并重置各域刷新时间戳及详情缓存，确保解锁后立即拉取完整节点、分组、服务与告警规则，不再受 5 分钟元数据 TTL 阻塞。
+
 ## 2.2.2 - 2026-12-03
 
 ### Added
