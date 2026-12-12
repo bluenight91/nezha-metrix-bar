@@ -61,6 +61,8 @@ import {
   setInboxRead,
   shouldHideTrayWhenHealthy,
   buildTrayMenu,
+  supportsMulticolorWidgetLogo,
+  shouldPollInbox,
 } from "./helpers.mjs";
 
 test("normalizeBaseURL strips path and adds https", () => {
@@ -1020,4 +1022,26 @@ test("buildTrayMenu emits rich 0.4.1 submenus when supported and strips unsuppor
   const legacyGroups = legacy.find(i => i.label === "Server Group");
   assert.ok(legacyGroups && Array.isArray(legacyGroups.items));
   assert.equal(legacyGroups.items[0].radio, undefined);
+});
+
+test("supportsMulticolorWidgetLogo requires Metrix.Bar 0.4.3+", () => {
+  assert.equal(supportsMulticolorWidgetLogo("0.4.2"), false);
+  assert.equal(supportsMulticolorWidgetLogo("0.3.0"), false);
+  assert.equal(supportsMulticolorWidgetLogo(""), false);
+  assert.equal(supportsMulticolorWidgetLogo(null), false);
+  assert.equal(supportsMulticolorWidgetLogo("dev"), false);
+  assert.equal(supportsMulticolorWidgetLogo("0.4.3"), true);
+  assert.equal(supportsMulticolorWidgetLogo("0.4.7"), true);
+  assert.equal(supportsMulticolorWidgetLogo("v0.4.5-beta.1"), true);
+  assert.equal(supportsMulticolorWidgetLogo("1.0.0"), true);
+});
+
+test("shouldPollInbox reduces background polling when unbound or within fallback interval", () => {
+  assert.equal(shouldPollInbox({ hasInboxCap: false, isPlus: true, force: true }), false);
+  assert.equal(shouldPollInbox({ hasInboxCap: true, isPlus: false, force: true }), false);
+  assert.equal(shouldPollInbox({ hasInboxCap: true, isPlus: true, lastInboxRefresh: 0, hasBoundBoxes: false }), true);
+  assert.equal(shouldPollInbox({ hasInboxCap: true, isPlus: true, lastInboxRefresh: 1000, hasBoundBoxes: false, nowMs: 900000 }), false);
+  assert.equal(shouldPollInbox({ hasInboxCap: true, isPlus: true, lastInboxRefresh: 1000, hasBoundBoxes: true, nowMs: 121000 }), false);
+  assert.equal(shouldPollInbox({ hasInboxCap: true, isPlus: true, lastInboxRefresh: 1000, hasBoundBoxes: true, nowMs: 601000 }), true);
+  assert.equal(shouldPollInbox({ hasInboxCap: true, isPlus: true, force: true, lastInboxRefresh: 1000, hasBoundBoxes: false, nowMs: 2000 }), true);
 });

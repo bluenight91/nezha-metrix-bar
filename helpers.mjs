@@ -1291,3 +1291,27 @@ export function buildTrayMenu({
 
   return menu;
 }
+
+export function supportsMulticolorWidgetLogo(appVersion) {
+  const m = String(appVersion || "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/);
+  if (!m) return false;
+  const major = Number(m[1]);
+  const minor = Number(m[2]);
+  const patch = Number(m[3]);
+  return major > 0 || minor > 4 || (minor === 4 && patch >= 3);
+}
+
+export function shouldPollInbox({
+  hasInboxCap = false,
+  isPlus = false,
+  force = false,
+  lastInboxRefresh = 0,
+  hasBoundBoxes = false,
+  nowMs = Date.now(),
+  intervalMs = 600000,
+} = {}) {
+  if (!hasInboxCap || !isPlus) return false;
+  if (force || !lastInboxRefresh) return true;
+  if (!hasBoundBoxes) return false;
+  return nowMs - lastInboxRefresh >= intervalMs;
+}
