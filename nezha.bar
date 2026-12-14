@@ -4,7 +4,7 @@
      notch="true"
      keep-alive="true"
      category="monitoring"
-     version="2.3.0"
+     version="2.3.1"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBkPSJNMjEuMSAwdjE4Ni4yTDE1Mi40IDI2OCA0NjMuOCA3OC42IDQ0MS43IDc3VjB6IiBzdHlsZT0iZmlsbC1ydWxlOmV2ZW5vZGQ7Y2xpcC1ydWxlOmV2ZW5vZGQ7ZmlsbDojMGE5NGYyIi8+PHBhdGggZD0iTTE2My45IDM3MCAyMS4xIDI3OS45djEyOC4zTDIzMC43IDUxMmwyMDkuNi0xMDMuOFYxNzUuOEw0OTEgOTMuM3oiIHN0eWxlPSJmaWxsLXJ1bGU6ZXZlbm9kZDtjbGlwLXJ1bGU6ZXZlbm9kZDtmaWxsOiMwMzM4ZDYiLz48L3N2Zz4="
      description="Monitor Nezha servers, service probes, cycle traffic, and live alerts from your menu bar, notch, and desktop widgets."
      license="AGPL-3.0-only"
@@ -13,7 +13,7 @@
      title="Nezha"
      refresh="5s"
      material="solid"
-     window-style="standard">
+     window-style="immersive">
 
   <locale lang="zh-Hans"
           title="哪吒监控"
@@ -154,12 +154,12 @@ Quick Setup
 2. If your site enables force_auth or you want hidden servers and alert rules, create a read-only PAT (nzp_…) in Nezha Admin → Settings → API Tokens with nezha:inventory:read, nezha:server:read, nezha:service:read (and optionally nezha:alertrule:read), then paste it into API Token (PAT). Tokens are stored in your system credential store.
 
 Highlights
-- Menu Bar Rich Rendering & Smart Menu (macOS / 0.4.1+): Choose stacked ↑↓ rates (aligned arrows), rate + traffic sparkline, or cluster CPU + trend sparkline; toggle the logo or hide the menu bar while healthy; right-click for stable submenus to switch server groups, jump straight to tabs with live badges, or toggle URL/IP masking.
-- Unified Panel Width & First-Frame Adaptive Layout: Pick Small (400px), Medium (460px), or Large (520px) flyout width; wide windows and standalone apps automatically switch to a sortable table + live detail split view. On Metrix.Bar 0.4.2+, env.openMode selects the correct layout before the first frame, with viewport fallback on older hosts.
+- Menu Bar Rich Rendering & Smart Menu (macOS / 0.4.1+): Choose stacked ↑↓ rates (aligned arrows), rate + traffic sparkline, or cluster CPU + trend sparkline; text tray modes also use tabular monospaced digits to prevent width jitter; toggle the logo or hide the menu bar while healthy; right-click for stable submenus to switch server groups, jump straight to tabs with live badges, or toggle URL/IP masking.
+- Unified Panel Width, Immersive Window & Keyboard Shortcuts: Pick Small (400px), Medium (460px), or Large (520px) flyout width; wide windows and standalone apps open with an immersive title bar (Metrix.Bar 0.5.0+) and switch to a sortable table + live detail split view. On Metrix.Bar 0.4.2+, env.openMode selects the correct layout before the first frame. Press Cmd/Ctrl+R to refresh or Esc to return from server details.
 - Notch & Auto-Expand Alerts (Plus): Compact status on the wings, hover/click for cluster overview, timed alert highlights, and brief auto-expansion on critical alerts when "Allow automatic notch expansion" is enabled in Display Settings.
 - Background Monitoring, Wake Recovery & Custom Shortcut: Stays active in the background on Metrix.Bar 0.3.4+, automatically reconnects live WebSocket and refreshes after sleep wake on 0.4.1+, recovers smoothly when PAT credential stores unlock on 0.4.5+, and supports an optional global shortcut for instant alert jump + refresh.
-- Native Webhook / Email Alert Feed (Plus Inbox): Bind a Metrix.Bar Inbox to this dashboard and point Nezha's notification channel at it to receive every rule alert (even while your computer sleeps). Syncs automatically on subscription changes (0.4.6+) and opens settings directly when unbound.
-- Quick Settings & Accessibility: One-click Settings buttons for setup and Inbox binding, plus Reduce Motion & Increase Contrast support (0.4.6+).
+- Native Webhook / Email Alert Feed (Plus Inbox): Bind a Metrix.Bar Inbox to this dashboard and point Nezha's notification channel at it to receive every rule alert (even while your computer sleeps). Syncs automatically on subscription changes (0.4.6+), opens settings directly when unbound, and confirms before permanent deletion.
+- Quick Settings & Accessibility: One-click Settings buttons for setup and Inbox binding, native ButtonBase controls, plus Reduce Motion & Increase Contrast support (0.4.6+).
 - Multi-Size Desktop Widgets: Small, Medium, and Large widgets supporting Fleet Overview, Single Server, Cycle Traffic, and Attention modes, with multicolor SVG logo rendering on Metrix.Bar 0.4.3+. On Metrix.Bar 0.4.2+, macOS, Windows, and Linux provide Settings → Companion Tools → Check / Refresh for widget integration. If Check reports that registration or setup is required, run Set Up first and then Refresh. Use this recovery flow after an app update before removing and re-adding a blank card.]]>
     <locale lang="zh-Hans"><![CDATA[连接哪吒监控 V2（Nezha Monitoring）面板，支持游客模式或 PAT 认证。本看板只读，不执行终端、文件管理或 MCP 写操作。
 
@@ -168,12 +168,12 @@ Highlights
 2. 如站点启用了 force_auth，或需要读取隐藏节点与告警规则，请在哪吒管理端「设置 → API Tokens」创建只读 PAT（nzp_…），勾选 nezha:inventory:read、nezha:server:read、nezha:service:read（可选 nezha:alertrule:read），填入「API Token（PAT）」。令牌仅保存在系统凭据库中。
 
 主要特性
-- 菜单栏富渲染与增强右键菜单（macOS / 0.4.1+）：支持箭头垂直对齐的双行紧凑速率、迷你流量/CPU 趋势图；可自由开关 Logo 或开启「正常时隐藏菜单栏图标」；右键菜单支持级联子菜单切换分组、带状态徽章直达各标签页与一鍵打码。
-- 统一面板宽度与首帧自适应布局：提供「菜单栏面板宽度」小（400px）/ 中（460px）/ 大（520px）三档调节，搭配全宽等分标签栏与自适应分组胶囊栏；在宽窗口或独立 App（宽度 ≥ 860）下自动展开左侧可排序表格 + 右侧实时详情双栏视图；Metrix.Bar 0.4.2+ 通过 env.openMode 在首帧确定布局，旧版自动沿用 viewport 回退。
+- 菜单栏富渲染与增强右键菜单（macOS / 0.4.1+）：支持箭头垂直对齐的双行紧凑速率、迷你流量/CPU 趋势图，文本模式也启用等宽数字防抖动；可自由开关 Logo 或开启「正常时隐藏菜单栏图标」；右键菜单支持级联子菜单切换分组、带状态徽章直达各标签页与一键打码。
+- 沉浸式窗口、统一宽度与面板快捷键：提供「菜单栏面板宽度」小（400px）/ 中（460px）/ 大（520px）三档调节，搭配全宽等分标签栏与自适应分组胶囊栏；在宽窗口或独立 App 下默认采用沉浸式窗口（Metrix.Bar 0.5.0+）并在宽度 ≥ 860 时自动展开左侧可排序表格 + 右侧实时详情双栏视图；Metrix.Bar 0.4.2+ 通过 env.openMode 在首帧确定布局。面板内支持 Cmd/Ctrl+R 立即刷新、Esc 从单机详情返回列表。
 - 刘海屏与告警自动展开（Plus）：左右侧翼显示紧凑状态，悬停/点击展开集群概览；发生离线、探针异常、流量预警或高优 Inbox 告警时限时高亮提醒，在显示设置中开启「允许自动展开刘海屏」后还可自动短时展开告警卡片。
 - 后台保活、唤醒与凭据解锁恢复：在 Metrix.Bar 0.3.4+ 中支持无可见入口后台保活；0.4.1+ 休眠唤醒时自动重置并恢复实时 WebSocket 与全量数据；0.4.5+ 凭据库解锁恢复 PAT 时立即刷新权限域与规则；支持录制全局快捷键一键跳转告警并刷新。
-- 原生 Webhook / 邮件告警流（Plus 收件箱）：在 Metrix.Bar 创建收件箱并绑定到此实例，将哪吒通知渠道指向该地址，即可在「关注」页接收完整规则告警（含设备休眠期间）。支持随订阅状态变化即时同步（0.4.6+）并可一键直达收件箱绑定设置。
-- 一键配置与无障碍适配：未配置或未绑定收件箱时支持一键跳转对应设置页；全面响应减弱动态与提高对比度设置（0.4.6+）。
+- 原生 Webhook / 邮件告警流（Plus 收件箱）：在 Metrix.Bar 创建收件箱并绑定到此实例，将哪吒通知渠道指向该地址，即可在「关注」页接收完整规则告警（含设备休眠期间）。支持随订阅状态变化即时同步（0.4.6+）、一键直达收件箱绑定设置，永久删除前会弹出确认对话框。
+- 一键配置与无障碍适配：未配置或未绑定收件箱时支持一键跳转对应设置页；统一使用原生 ButtonBase 交互控件并全面响应减弱动态与提高对比度设置（0.4.6+）。
 - 多尺寸桌面小组件：支持小、中、大三种尺寸与总览 / 单机 / 周期流量 / 关注四种模式，0.4.3+ 小组件显示彩色官方标志；可安装多个实例分别绑定不同模式或集群。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可透過「设置 → 附属工具 → Check / Refresh」检查和恢复小组件集成；若 Check 提示未注册或需要设置，请先执行 Set Up 再 Refresh。应用更新后卡片空白时，先按此流程恢复，再考虑移除並重新添加卡片。]]></locale>
     <locale lang="zh-Hant"><![CDATA[連接哪吒監控 V2（Nezha Monitoring）面板，支援訪客模式或 PAT 驗證。本看板嚴格唯讀，不執行終端機、檔案管理或 MCP 寫入操作。
 
@@ -182,12 +182,12 @@ Highlights
 2. 若站點啟用了 force_auth，或需要讀取隱藏節點與告警規則，請在哪吒管理端「設定 → API Tokens」建立唯讀 PAT（nzp_…），勾選 nezha:inventory:read、nezha:server:read、nezha:service:read（選填 nezha:alertrule:read），填入「API Token（PAT）」。權杖僅儲存在系統憑證庫中。
 
 主要特色
-- 選單列富渲染與增強右鍵選單（macOS / 0.4.1+）：支援箭頭垂直對齊的雙行精簡速率、迷你流量／CPU 趨勢圖；可自由開關 Logo 或啟用「正常時隱藏選單列圖示」；右鍵選單支援階層子選單切換分組、附狀態徽章直達各分頁與一鍵打碼。
-- 統一面板寬度與首幀自適應佈局：提供「選單列面板寬度」小（400px）/ 中（460px）/ 大（520px）三檔調整，搭配全寬等分分頁列與自適應分組膠囊列；在寬視窗或獨立 App（寬度 ≥ 860）下自動展開左側可排序表格 + 右側即時詳情雙欄檢視；Metrix.Bar 0.4.2+ 透過 env.openMode 在首幀確定佈局，舊版自動沿用 viewport 回退。
+- 選單列富渲染與增強右鍵選單（macOS / 0.4.1+）：支援箭頭垂直對齊的雙行精簡速率、迷你流量／CPU 趨勢圖，純文字模式亦啟用等寬數字防抖動；可自由開關 Logo 或啟用「正常時隱藏選單列圖示」；右鍵選單支援階層子選單切換分組、附狀態徽章直達各分頁與一鍵打碼。
+- 沉浸式視窗、統一寬度與面板快速鍵：提供「選單列面板寬度」小（400px）/ 中（460px）/ 大（520px）三檔調整，搭配全寬等分分頁列與自適應分組膠囊列；在寬視窗或獨立 App 下預設採用沉浸式視窗（Metrix.Bar 0.5.0+）並於寬度 ≥ 860 時自動展開左側可排序表格 + 右側即時詳情雙欄檢視；Metrix.Bar 0.4.2+ 透過 env.openMode 在首幀確定佈局。面板內支援 Cmd/Ctrl+R 立即重新整理、Esc 從單機詳情返回列表。
 - 瀏海屏與告警自動展開（Plus）：左右側翼顯示精簡狀態，懸停/點擊展開叢集概覽；發生離線、探針異常、流量預警或高優 Inbox 告警時限時高亮提醒，在顯示設定中開啟「允許自動展開瀏海屏」後還可自動短時展開告警卡片。
 - 背景保活、喚醒與憑證解鎖恢復：在 Metrix.Bar 0.3.4+ 中支援無可見入口背景保活；0.4.1+ 休眠喚醒時自動重置並恢復即時 WebSocket 與全量資料；0.4.5+ 憑證庫解鎖恢復 PAT 時立即重新整理權限域與規則；支援在設定中錄製全域快速鍵一鍵跳轉告警並重新整理。
-- 原生 Webhook / 郵件告警流（Plus 收件匣）：在 Metrix.Bar 建立收件匣並綁定至此實例，將哪吒通知管道指向該位址，即可在「關注」頁接收完整規則告警（含裝置休眠期間）。支援隨訂閱狀態變化即時同步（0.4.6+）並可一鍵直達收件匣綁定設定。
-- 一鍵設定與輔助使用適配：未設定或未綁定收件匣時支援一鍵跳轉對應設定頁；全面回應減少動態與提高對比設定（0.4.6+）。
+- 原生 Webhook / 郵件告警流（Plus 收件匣）：在 Metrix.Bar 建立收件匣並綁定至此實例，將哪吒通知管道指向該位址，即可在「關注」頁接收完整規則告警（含裝置休眠期間）。支援隨訂閱狀態變化即時同步（0.4.6+）、一鍵直達收件匣綁定設定，永久刪除前會彈出確認對話方塊。
+- 一鍵設定與輔助使用適配：未設定或未綁定收件匣時支援一鍵跳轉對應設定頁；統一採用原生 ButtonBase 互動控制項並全面回應減少動態與提高對比設定（0.4.6+）。
 - 多尺寸桌面小工具：支援小、中、大三種尺寸與總覽 / 單機 / 週期流量 / 關注四種模式，0.4.3+ 小工具顯示彩色官方標誌；可安裝多個實例分別綁定不同模式或叢集。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可透過「設定 → 附屬工具 → Check / Refresh」檢查與恢復小工具整合；若 Check 提示未註冊或需要設定，請先執行 Set Up 再 Refresh。應用更新後卡片空白時，先按此流程恢復，再考慮移除並重新加入卡片。]]></locale>
   </docs>
 
@@ -1702,6 +1702,11 @@ const I18N = {
     markRead: "已读",
     markUnread: "未读",
     deleteBtn: "删除",
+    cancel: "取消",
+    deleteInboxTitle: "删除这条告警？",
+    deleteInboxMsg: name => `${name ? `${name}\n\n` : ""}将从收件箱永久删除，无法恢复。`,
+    starServer: "加入关注",
+    unstarServer: "取消关注",
     collapse: "收起",
     expand: "展开",
     wsDegraded: "实时通道不可用，已回退轮询",
@@ -1843,6 +1848,11 @@ const I18N = {
     markRead: "Read",
     markUnread: "Unread",
     deleteBtn: "Delete",
+    cancel: "Cancel",
+    deleteInboxTitle: "Delete this alert?",
+    deleteInboxMsg: name => `${name ? `${name}\n\n` : ""}This permanently removes the message from your Inbox and cannot be undone.`,
+    starServer: "Add to Watchlist",
+    unstarServer: "Remove from Watchlist",
     collapse: "Less",
     expand: "More",
     wsDegraded: "Live stream unavailable; polling",
@@ -1980,6 +1990,8 @@ let cachedPanelTree = null;
 let cachedPanelSig = "";
 let activeNotchActivity = null;
 let networkOnline = true;
+let runtimePhase = "live";
+let pendingInboxDelete = null;
 
 const MEDIA_QUERIES = [
   "(prefers-color-scheme: dark)",
@@ -2025,6 +2037,7 @@ const caps = {
   trayContent: false,
   trayContentIcon: false,
   trayIconClear: false,
+  trayMonospacedTitle: false,
   trayHidden: false,
   trayMenuId: false,
   trayMenuIcon: false,
@@ -2082,12 +2095,13 @@ async function probeCapabilities() {
     try { return Boolean(await $metrix.caniuse(name)); } catch { return false; }
   };
   const [
-    tc, tci, tic, th, tmid, tmicon, tmbadge, tmsub, tmradio, tmkeep, tmsc, tmhdr, sc,
+    tc, tci, tic, tmt, th, tmid, tmicon, tmbadge, tmsub, tmradio, tmkeep, tmsc, tmhdr, sc,
     sopen, notch, na, ns, nsub, ngrp, nsil, wc, ib, im, ir,
   ] = await Promise.all([
     probe("render.tray.content"),
     probe("render.tray.content.icon"),
     probe("render.tray.icon.clear"),
+    probe("render.tray.monospacedTitle"),
     probe("render.tray.hidden"),
     probe("render.tray.menu.id"),
     probe("render.tray.menu.icon"),
@@ -2113,6 +2127,7 @@ async function probeCapabilities() {
   caps.trayContent = tc;
   caps.trayContentIcon = tci;
   caps.trayIconClear = tic;
+  caps.trayMonospacedTitle = tmt;
   caps.trayHidden = th;
   caps.trayMenuId = tmid;
   caps.trayMenuIcon = tmicon;
@@ -2165,7 +2180,7 @@ async function detectHostLocale() {
 }
 
 async function maybeAutoExpandNotch(durationMs = 8000) {
-  if (!notchActivityEnabled) return;
+  if (!notchActivityEnabled || runtimePhase === "preflight") return;
   if (!$metrix || !$metrix.notch || typeof $metrix.notch.setState !== "function") return;
   try {
     if (typeof $metrix.caniuse === "function") {
@@ -2216,6 +2231,7 @@ function handleNotificationClick(tag) {
 }
 
 function sendNotification(title, body, tag, options = {}) {
+  if (runtimePhase === "preflight") return;
   try {
     const opts = { body: String(body || ""), tag: String(tag || "") };
     if (options && options.subtitle && caps.notifSubtitle !== false) opts.subtitle = String(options.subtitle);
@@ -2309,6 +2325,7 @@ function resetConnectionState() {
   lastServiceRefresh = 0;
   lastMetadataRefresh = 0;
   lastAlertRefresh = 0;
+  pendingInboxDelete = null;
   cachedPanelTree = null;
   cachedPanelSig = "";
 }
@@ -2460,7 +2477,7 @@ let wsEverOpened = false;
 
 function connectWS() {
   disconnectWS();
-  if (!baseURL || apiToken || !liveUpdates) return;
+  if (runtimePhase === "preflight" || !baseURL || apiToken || !liveUpdates) return;
   if (wsAttempts >= 3) {
     wsDegraded = true;
     return;
@@ -2824,6 +2841,7 @@ async function deleteInboxMessage(alert) {
     inboxAlerts = inboxAlerts.filter(a => a.key !== alert.key);
     inboxBodies.delete(alert.key);
     if (expandedInboxKey === alert.key) expandedInboxKey = null;
+    if (pendingInboxDelete && pendingInboxDelete.key === alert.key) pendingInboxDelete = null;
     $metrix.invalidate();
   } catch {}
 }
@@ -3001,10 +3019,11 @@ function CompactToggle(items, value, onChange, keyPrefix) {
     items.map(it => {
       const active = it.value === value;
       return h(
-        "Row",
+        "ButtonBase",
         {
           key: `${keyPrefix}-${it.value}`,
-          tw: `py-[3px] ${padX} rounded-[5px] cursor-pointer items-center ${active ? "bg-background shadow-sm" : ""}`,
+          label: it.label,
+          tw: `py-[3px] ${padX} rounded-[5px] cursor-pointer justify-center items-center ${active ? "bg-background shadow-sm" : "hover:bg-surfacePressed"}`,
           onClick: () => { if (!active) onChange(it.value); },
         },
         TX(it.label, {
@@ -3210,9 +3229,10 @@ function topTabs() {
     items.map(it => {
       const active = activeTab === it.value;
       return h(
-        "Row",
+        "ButtonBase",
         {
           key: `main-tab-${it.value}`,
+          label: it.count != null ? `${it.label} (${it.count})` : it.label,
           tw: `grow basis-0 min-w-0 justify-center items-center gap-1 px-1.5 rounded-[7px] cursor-pointer ${
             active
               ? `py-[5px] bg-background border border-${cardBorder()} shadow-sm`
@@ -3222,6 +3242,7 @@ function topTabs() {
             if (activeTab === it.value) return;
             activeTab = it.value;
             if (activeTab !== "servers") selectedServerId = null;
+            if (activeTab !== "alerts") pendingInboxDelete = null;
             localStorage.setItem("nezha.tab", activeTab);
             $metrix.invalidate();
           },
@@ -3387,9 +3408,10 @@ function groupNavigator(groupItems, groupValue, selectGroup, availableWidth) {
   const pill = (it, scrollable) => {
     const active = it.value === groupValue;
     return h(
-      "Row",
+      "ButtonBase",
       {
         key: `group-${it.value}`,
+        label: it.label,
         tw: `${scrollable ? "shrink-0 px-2" : "grow min-w-0 px-1.5"} justify-center items-center rounded-[6px] cursor-pointer ${
           active
             ? `py-[3px] bg-background border border-${cardBorder()} shadow-sm`
@@ -3503,7 +3525,9 @@ function serverCard(s, isSelected = false) {
       statusDot(on ? PAL.emerald : PAL.red, 7),
       TX(s.name || id, { tw: `${compact ? "text-[12px]" : "text-[12.5px]"} font-semibold text-text truncate grow min-w-0` }),
       cc ? TX(cc, { tw: "text-[9px] font-semibold text-textMuted px-1.5 py-0.5 rounded bg-surfaceHover shrink-0" }) : null,
-      h("Column", {
+      h("ButtonBase", {
+        label: starred ? t.unstarServer : t.starServer,
+        tooltip: starred ? t.unstarServer : t.starServer,
         tw: "w-5 h-5 items-center justify-center rounded-[5px] shrink-0 cursor-pointer hover:bg-surfacePressed",
         onClick: e => {
           if (e && e.stopPropagation) e.stopPropagation();
@@ -3533,8 +3557,9 @@ function serverCard(s, isSelected = false) {
 
 function tableHeaderCell(label, colKey, widthCls, alignEnd = true) {
   const active = sortBy === colKey;
-  return h("Row", {
+  return h("ButtonBase", {
     key: `th-${colKey}`,
+    label,
     tw: `items-center gap-0.5 ${alignEnd ? "justify-end" : "justify-start"} ${widthCls} cursor-pointer`,
     onClick: () => toggleSort(colKey),
   },
@@ -3577,8 +3602,10 @@ function serverTable(list, selectedId, compact = false) {
     },
       h("Row", { tw: "items-center gap-1.5 grow min-w-0" },
         statusDot(on ? PAL.emerald : PAL.red, 6),
-        h("Column", {
-          tw: "size-[16px] items-center justify-center shrink-0 cursor-pointer",
+        h("ButtonBase", {
+          label: starred ? t.unstarServer : t.starServer,
+          tooltip: starred ? t.unstarServer : t.starServer,
+          tw: "size-[16px] items-center justify-center rounded-[4px] shrink-0 cursor-pointer hover:bg-surfacePressed",
           onClick: e => {
             if (e && e.stopPropagation) e.stopPropagation();
             if (starred) watchlist.delete(id); else watchlist.add(id);
@@ -3616,6 +3643,44 @@ function serverGrid(list, selectedId) {
   });
 }
 
+function panelShortcuts(isWide = false) {
+  if (pendingInboxDelete) return {};
+  const map = {};
+  if (baseURL) map["CmdOrCtrl+R"] = launchRefresh;
+  if (!isWide && activeTab === "servers" && selectedServerId && servers.get(String(selectedServerId))) {
+    map.Escape = () => {
+      selectedServerId = null;
+      $metrix.invalidate();
+    };
+  }
+  return map;
+}
+
+function inboxDeleteDialog() {
+  const t = T();
+  const pending = pendingInboxDelete;
+  const label = pending ? [pending.serverName, pending.title].filter(Boolean).join(" · ") : "";
+  // Destructive action first so Cancel (last) remains the default Enter button.
+  return h("AlertDialog", {
+    key: "inbox-delete-confirm",
+    open: Boolean(pending),
+    title: pending ? t.deleteInboxTitle : "",
+    message: pending ? t.deleteInboxMsg(label) : "",
+    buttons: pending ? [t.deleteBtn, t.cancel] : [],
+    onAction: index => {
+      const target = pendingInboxDelete;
+      pendingInboxDelete = null;
+      $metrix.invalidate();
+      if (index === 0 && target) void deleteInboxMessage(target);
+    },
+    onDismiss: () => {
+      if (!pendingInboxDelete) return;
+      pendingInboxDelete = null;
+      $metrix.invalidate();
+    },
+  });
+}
+
 function panelShell(header, body, { width = flyoutPanelWidth(), height, isWide = false } = {}) {
   const padX = !isWide && width <= 400 ? "px-2.5" : "px-3.5";
   const statusBody = [
@@ -3631,6 +3696,7 @@ function panelShell(header, body, { width = flyoutPanelWidth(), height, isWide =
     fill: true,
     minHeight: 0,
     safeArea: true,
+    shortcuts: panelShortcuts(isWide),
     tw: "gap-0 text-text",
   };
   if (height != null && !isWide) rootProps.preferredHeight = height;
@@ -3643,7 +3709,8 @@ function panelShell(header, body, { width = flyoutPanelWidth(), height, isWide =
       "Scroll",
       { grow: 1, minHeight: 0, fillWidth: true, tw: `${padX} py-2.5` },
       h("Column", { tw: "gap-2 w-full" }, ...statusBody)
-    )
+    ),
+    (activeTab === "alerts" || Boolean(pendingInboxDelete)) ? inboxDeleteDialog() : null
   );
 }
 
@@ -3778,9 +3845,10 @@ function serverDetailBody(s) {
             : r.lossPct > 0
               ? "text-[#f59e0b] font-medium"
               : "text-textMuted";
-          const rowNode = h("Row", {
+          const rowNode = h("ButtonBase", {
             key: `mon-${r.id}`,
-            tw: `items-center gap-2 px-3 py-2 w-full cursor-pointer hover:bg-surfaceHover ${isSelected ? "bg-surfaceHover" : ""} ${isDimmed ? "opacity-40" : ""}`,
+            label: r.name,
+            tw: `items-center justify-start gap-2 px-3 py-2 w-full cursor-pointer hover:bg-surfaceHover ${isSelected ? "bg-surfaceHover" : ""} ${isDimmed ? "opacity-40" : ""}`,
             onClick: () => {
               const next = toggleMonitorSelection(selectedIds, r.id, monitorRows.length);
               if (next.size > 0) selectedMonitorIdsByServer.set(id, next);
@@ -3809,32 +3877,35 @@ function serverDetailBody(s) {
     : null;
 
   const latencyTeaser = monitorRows.length
-    ? h("Column", {
+    ? h("ButtonBase", {
         key: "latency-teaser",
-        tw: `gap-2 py-2.5 px-3.5 rounded-xl bg-background border border-${cardBorder()} w-full cursor-pointer hover:bg-surfaceHover`,
+        label: `${t.latency} (${monitorRows.length})`,
+        tw: `py-2.5 px-3.5 rounded-xl bg-background border border-${cardBorder()} w-full cursor-pointer hover:bg-surfaceHover justify-start items-stretch`,
         onClick: () => {
           detailTab = "network";
           localStorage.setItem("nezha.detailTab", detailTab);
           $metrix.invalidate();
         },
       },
-        h("Row", { tw: "items-center gap-2 w-full" },
-          TX(`${t.latency} (${monitorRows.length})`, { tw: "text-[11.5px] font-semibold text-textMuted" }),
-          h("Spacer"),
-          TX(t.viewAllLines, { tw: "text-[10.5px] font-medium text-[#0a94f2]" })
-        ),
-        h("Row", { tw: "gap-2 w-full items-center" },
-          ...coloredMonitors.slice(0, 3).map(({ row: r, color }) => h("Row", {
-            key: `teaser-${r.id}`,
-            tw: "items-center gap-1.5 py-1 px-2 rounded-lg bg-surfaceHover grow basis-0 min-w-0",
-          },
-            statusDot(color, 5),
-            TX(r.name, { tw: "text-[10px] text-textMuted truncate grow min-w-0" }),
-            TX(formatLatencyMs(r.delay), {
-              tw: `text-[10px] font-semibold tabular-nums shrink-0 ${r.delay == null ? "text-[#ef4444]" : "text-text"}`,
-              noWrap: true,
-            })
-          ))
+        h("Column", { tw: "gap-2 w-full" },
+          h("Row", { tw: "items-center gap-2 w-full" },
+            TX(`${t.latency} (${monitorRows.length})`, { tw: "text-[11.5px] font-semibold text-textMuted" }),
+            h("Spacer"),
+            TX(t.viewAllLines, { tw: "text-[10.5px] font-medium text-[#0a94f2]" })
+          ),
+          h("Row", { tw: "gap-2 w-full items-center" },
+            ...coloredMonitors.slice(0, 3).map(({ row: r, color }) => h("Row", {
+              key: `teaser-${r.id}`,
+              tw: "items-center gap-1.5 py-1 px-2 rounded-lg bg-surfaceHover grow basis-0 min-w-0",
+            },
+              statusDot(color, 5),
+              TX(r.name, { tw: "text-[10px] text-textMuted truncate grow min-w-0" }),
+              TX(formatLatencyMs(r.delay), {
+                tw: `text-[10px] font-semibold tabular-nums shrink-0 ${r.delay == null ? "text-[#ef4444]" : "text-text"}`,
+                noWrap: true,
+              })
+            ))
+          )
         )
       )
     : null;
@@ -3877,6 +3948,7 @@ function serverDetailBody(s) {
     iconActionBtn({
       key: `detail-star-${id}`,
       svg: starred ? ICONS.starFilled : ICONS.star,
+      tooltip: starred ? t.unstarServer : t.starServer,
       active: starred,
       onClick: () => {
         if (starred) watchlist.delete(id); else watchlist.add(id);
@@ -3921,9 +3993,10 @@ function serverDetailBody(s) {
       "detail-tab"
     ),
     activeDetailTab === "network" && hasSelection
-      ? h("Row", {
+      ? h("ButtonBase", {
           key: "clear-monitor-focus",
-          tw: "items-center gap-1.5 py-[3px] px-2 rounded-[6px] bg-surfaceHover cursor-pointer hover:bg-surfacePressed shrink-0",
+          label: t.allLines,
+          tw: "items-center justify-center gap-1.5 py-[3px] px-2 rounded-[6px] bg-surfaceHover cursor-pointer hover:bg-surfacePressed shrink-0",
           onClick: () => {
             selectedMonitorIdsByServer.delete(id);
             $metrix.invalidate();
@@ -4081,7 +4154,7 @@ function serversPanel(viewportWidth = 0, openMode = "") {
     const wideLeftWidth = Math.max(380, wideWidth - 410 - 32);
     return h(
       "Column",
-      { preferredWidth: wideWidth, fill: true, minHeight: 0, safeArea: true, tw: "gap-0 text-text" },
+      { preferredWidth: wideWidth, fill: true, minHeight: 0, safeArea: true, shortcuts: panelShortcuts(true), tw: "gap-0 text-text" },
       h("Column", { tw: "gap-2.5 px-4 pt-3 pb-2.5 w-full" }, brandHeader(true), topTabs(), overviewCard()),
       Line(),
       h("Row", { grow: 1, minHeight: 0, tw: "w-full gap-0" },
@@ -4186,10 +4259,11 @@ function servicesPanel(viewportWidth = 0, openMode = "") {
       h("Row", { tw: "items-center gap-2 w-full" },
         CompactToggle(items, serviceFilter, v => { serviceFilter = String(v || "all"); $metrix.invalidate(); }, "svc-filter"),
         h("Spacer"),
-        h("Row", {
+        h("ButtonBase", {
           key: "svc-mask-toggle",
+          label: masked ? t.unmaskTargets : t.maskTargets,
           tooltip: masked ? t.unmaskTargets : t.maskTargets,
-          tw: `items-center gap-1 h-[24px] px-2 rounded-lg border cursor-pointer shrink-0 ${
+          tw: `items-center justify-center gap-1 h-[24px] px-2 rounded-lg border cursor-pointer shrink-0 ${
             masked
               ? "bg-[#0a94f218] border-[#0a94f255] text-[#0a94f2]"
               : `bg-background border-${cardBorder()} text-textMuted hover:bg-surfaceHover`
@@ -4296,10 +4370,11 @@ function attentionRow(it) {
   const hex = critical ? PAL.red : PAL.amber;
   const kindLabel = it.kind === "traffic" ? t.kindTraffic : it.kind === "probe" ? t.kindProbe : t.kindOffline;
   return h(
-    "Column",
+    "ButtonBase",
     {
       key: it.id,
-      tw: `gap-1 p-3 rounded-xl bg-background w-full border border-[${hex}55] cursor-pointer hover:bg-surfaceHover`,
+      label: it.title,
+      tw: `p-3 rounded-xl bg-background w-full border border-[${hex}55] cursor-pointer hover:bg-surfaceHover justify-start items-stretch`,
       onClick: () => {
         if (it.serverId) {
           activeTab = "servers";
@@ -4316,14 +4391,16 @@ function attentionRow(it) {
         $metrix.invalidate();
       },
     },
-    h("Row", { tw: "items-center gap-2 w-full" },
-      statusDot(hex, 7),
-      TX(it.title, { tw: "text-[12.5px] font-semibold text-text truncate grow min-w-0" }),
-      TX(kindLabel, { tw: `text-[9.5px] font-semibold text-[${hex}] px-1.5 py-0.5 rounded bg-[${hex}1a] shrink-0` })
-    ),
-    TX(it.kind === "offline" ? formatRelativeTime(it.meta, Date.now(), locale) || it.meta : it.meta || it.kind, {
-      tw: "text-[10.5px] text-textMuted",
-    })
+    h("Column", { tw: "gap-1 w-full" },
+      h("Row", { tw: "items-center gap-2 w-full" },
+        statusDot(hex, 7),
+        TX(it.title, { tw: "text-[12.5px] font-semibold text-text truncate grow min-w-0" }),
+        TX(kindLabel, { tw: `text-[9.5px] font-semibold text-[${hex}] px-1.5 py-0.5 rounded bg-[${hex}1a] shrink-0` })
+      ),
+      TX(it.kind === "offline" ? formatRelativeTime(it.meta, Date.now(), locale) || it.meta : it.meta || it.kind, {
+        tw: "text-[10.5px] text-textMuted",
+      })
+    )
   );
 }
 
@@ -4339,8 +4416,9 @@ function inboxAlertCard(alert) {
       key: `inbox-${alert.key}`,
       tw: `gap-1.5 p-3 rounded-xl bg-background border ${unread ? `border-[${hex}55]` : `border-${cardBorder()}`} w-full`,
     },
-    h("Row", {
-      tw: "items-center gap-2 w-full cursor-pointer",
+    h("ButtonBase", {
+      label: alert.title,
+      tw: "items-center justify-start gap-2 w-full cursor-pointer",
       onClick: () => {
         expandedInboxKey = expanded ? null : alert.key;
         if (!expanded) {
@@ -4371,7 +4449,21 @@ function inboxAlertCard(alert) {
           onClick: () => { void copyText(`${alert.title}\n${alert.body || ""}`.trim(), `inbox-${alert.key}`); },
         }),
         h("Button", { text: unread ? t.markRead : t.markUnread, tw: "text-[10px]", onClick: () => toggleInboxRead(alert) }),
-        caps.inboxRemove ? h("Button", { text: t.deleteBtn, tw: "text-[10px] text-[#ef4444]", onClick: () => { void deleteInboxMessage(alert); } }) : null
+        caps.inboxRemove ? h("Button", {
+          key: `inbox-del-${alert.key}`,
+          text: t.deleteBtn,
+          tw: "text-[10px] text-[#ef4444]",
+          onClick: () => {
+            pendingInboxDelete = {
+              key: alert.key,
+              inboxId: alert.inboxId,
+              seq: alert.seq,
+              title: alert.title,
+              serverName: alert.serverName || "",
+            };
+            $metrix.invalidate();
+          },
+        }) : null
       )
     ) : null
   );
@@ -4933,9 +5025,10 @@ function notchTree(demand) {
     const listRows = alertEntries.length
       ? alertEntries.flatMap((al, idx) => [
           idx > 0 ? notchDivider() : null,
-          h("Row", {
+          h("ButtonBase", {
             key: `na-${al.key}`,
-            tw: "items-center gap-2 px-2.5 py-2 cursor-pointer hover:bg-[#ffffff12] w-full",
+            label: al.title,
+            tw: "items-center justify-start gap-2 px-2.5 py-2 cursor-pointer hover:bg-[#ffffff12] w-full",
             onClick: () => {
               if (al.serverId) handleNotificationClick(`nezha-off-${al.serverId}`);
               else if (al.serviceId) handleNotificationClick(`nezha-probe-${al.serviceId}`);
@@ -4954,9 +5047,10 @@ function notchTree(demand) {
               const nodeCpuHex = cpuVal >= 90 ? PAL.red : cpuVal >= 80 ? PAL.amber : "#ffffff";
               return [
                 idx > 0 ? notchDivider() : null,
-                h("Row", {
+                h("ButtonBase", {
                   key: `nh-${s.id}`,
-                  tw: "items-center gap-2 px-2.5 py-1.5 cursor-pointer hover:bg-[#ffffff12] w-full",
+                  label: s.name || String(s.id),
+                  tw: "items-center justify-start gap-2 px-2.5 py-1.5 cursor-pointer hover:bg-[#ffffff12] w-full",
                   onClick: () => handleNotificationClick(`nezha-off-${s.id}`),
                 },
                   statusDot(PAL.emerald, 6),
@@ -4984,9 +5078,10 @@ function notchTree(demand) {
         TX(`${t.transfer} ↓${formatBytes(summary.transferDown, 1, true)} ↑${formatBytes(summary.transferUp, 1, true)}`, {
           tw: "text-[10px] tabular-nums text-[#ffffff73] shrink-0",
         }),
-        h("Column", {
+        h("ButtonBase", {
           key: "notch-refresh",
-          ...(!baseURL ? {} : { onClick: launchRefresh }),
+          label: t.refresh,
+          ...(!baseURL ? { disabled: true } : { onClick: launchRefresh }),
           tooltip: t.refresh,
           tw: `w-6 h-6 rounded-[6px] items-center justify-center shrink-0 ${!baseURL ? "opacity-40" : "cursor-pointer hover:bg-[#ffffff16]"}`,
         },
@@ -5133,6 +5228,9 @@ function trayTree() {
   if (caps.trayMenuHideDefaultRefresh) {
     tray.hideDefaultRefresh = true;
   }
+  if (caps.trayMonospacedTitle) {
+    tray.monospacedTitle = true;
+  }
   if (caps.trayHidden && shouldHideTrayWhenHealthy({
     enabled: hideTrayWhenHealthy,
     hasBaseURL: Boolean(baseURL),
@@ -5223,11 +5321,14 @@ function closedPanelSignature(env) {
     caps.settingsOpen ? 1 : 0,
     forceAuthHint ? 1 : 0,
     error ? 1 : 0,
+    pendingInboxDelete ? pendingInboxDelete.key : "",
   ].join("|");
 }
 
 export default {
   async scheduled(env) {
+    const isPreflight = env?.phase === "preflight";
+    runtimePhase = isPreflight ? "preflight" : "live";
     ensureMediaListeners();
     syncInputs(env);
     try { $metrix.schedule(refreshSec * 1000); } catch {}
@@ -5235,7 +5336,7 @@ export default {
     if ($metrix && typeof $metrix.caniuse === "function" && !capsProbed) {
       await probeCapabilities();
     }
-    const scPending = syncQuickShortcut(quickShortcutInput);
+    const scPending = isPreflight ? null : syncQuickShortcut(quickShortcutInput);
     if (scPending) await scPending;
     const isResume = Boolean(env && env.reason === "resume");
     if (isResume) {
@@ -5244,6 +5345,9 @@ export default {
     await refreshAll({ force: isResume });
   },
   render(env) {
+    if (env && typeof env.phase === "string" && env.phase) {
+      runtimePhase = env.phase;
+    }
     syncInputs(env);
     const demand = readOutputs();
     const out = { tray: trayTree() };
@@ -5339,6 +5443,7 @@ export default {
         inboxBodies.clear();
         expandedInboxKey = null;
         inboxLoadingKey = null;
+        pendingInboxDelete = null;
         lastInboxRefresh = 0;
         cachedPanelTree = null;
         cachedPanelSig = "";

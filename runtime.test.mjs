@@ -1060,11 +1060,20 @@ test("Plus Inbox parses webhook alerts, notifies only new arrivals, and supports
 
   const card = findNode(alertsView, n => n.props?.key === "inbox-box1:2");
   assert.ok(card);
+  assert.equal(card.children[0].type, "ButtonBase");
   card.children[0].props.onClick();
   const expandedAlerts = dashboard.render(env).panel;
   const delBtn = findNode(expandedAlerts, n => n.type === "Button" && n.props?.text === "删除");
   assert.ok(delBtn);
   delBtn.props.onClick();
+  for (let i = 0; i < 6; i += 1) await Promise.resolve();
+  assert.deepEqual(removed, [], "delete confirmation dialog must wait before removing");
+
+  const confirmView = dashboard.render(env).panel;
+  const dialog = findNode(confirmView, n => n.type === "AlertDialog" && n.props?.key === "inbox-delete-confirm");
+  assert.ok(dialog);
+  assert.equal(dialog.props.open, true);
+  dialog.props.onAction(0);
   for (let i = 0; i < 6; i += 1) await Promise.resolve();
   assert.deepEqual(removed, [["box1", 2]]);
 });
@@ -2032,11 +2041,13 @@ test("Plus Inbox coalesces multi-message arrivals, silences info-only batches, a
   assert.equal(notchStates[0].state, "expanded");
 });
 
-test("bar source declares keep-alive, shortcut api, monitoring category, and zh-Hans / zh-Hant locales", () => {
+test("bar source declares keep-alive, immersive window, shortcut api, monitoring category, and zh-Hans / zh-Hant locales", () => {
   const raw = fs.readFileSync(new URL("./nezha.bar", import.meta.url), "utf8");
   assert.match(raw, /<bar\b[\s\S]*?\bkeep-alive="true"/);
+  assert.match(raw, /<bar\b[\s\S]*?\bwindow-style="immersive"/);
+  assert.doesNotMatch(raw, /<bar\b[\s\S]*?\bwindow-style="standard"/);
   assert.match(raw, /<bar\b[\s\S]*?\bcategory="monitoring"/);
-  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.3\.0"/);
+  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.3\.1"/);
   assert.match(raw, /<input\s+name="hideTrayWhenHealthy"\s+type="bool"/);
   assert.match(raw, /<input\s+name="quickShortcut"\s+type="shortcut"/);
   assert.match(raw, /<script\s+apis="[^"]*\bshortcut\b[^"]*">/);
@@ -2495,4 +2506,195 @@ test("0.4.3+ desktop widgets render multicolor SVG Image logo and fall back to I
   const legacySmall = legacy.render(env).widget.small;
   assert.equal(findNode(legacySmall, n => n.type === "Image"), null);
   assert.ok(findNode(legacySmall, n => n.type === "Icon"));
+});
+
+test("Inbox delete confirmation supports cancel/dismiss, pauses panel shortcuts, and clears on downgrade", async () => {
+  let currentPlan = "plus";
+  const messages = [
+    { seq: 7, inbox_id: "box1", source: "webhook", received_at: 1760000050, size: 92, subject: "", sender: "nezha" },
+  ];
+  const removed = [];
+  const { dashboard } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    subscription: () => currentPlan,
+    capabilities: { "inbox.boxes": true, "inbox.message": true, "inbox.remove": true },
+    storage: { "nezha.tab": "alerts" },
+    inboxMock: {
+      async boxes() { return [{ id: "box1", name: "Nezha", address: "wh@metrix", paused: false, message_count: 1 }]; },
+      async list() { return messages; },
+      async read() { return Buffer.from(JSON.stringify({ title: "Disk Full", server: { name: "edge-7" }, content: "98%" }), "utf8"); },
+      async remove(id, seq) { removed.push([id, seq]); },
+    },
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+
+  // Open Inbox card and click Delete -> opens confirmation dialog and pauses shortcuts
+  const card = findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-box1:7");
+  card.children[0].props.onClick();
+  const expandedPanel = dashboard.render(env).panel;
+  assert.equal(typeof expandedPanel.props.shortcuts["CmdOrCtrl+R"], "function");
+  findNode(expandedPanel, n => n.props?.key === "inbox-del-box1:7").props.onClick();
+
+  const openPanel = dashboard.render(env).panel;
+  const dialog = findNode(openPanel, n => n.type === "AlertDialog" && n.props?.key === "inbox-delete-confirm");
+  assert.equal(dialog.props.open, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(dialog.props.buttons)), ["删除", "取消"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(openPanel.props.shortcuts)), {});
+
+  // Cancel button (index 1) closes dialog without removing
+  dialog.props.onAction(1);
+  for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  assert.deepEqual(removed, []);
+  const afterCancel = findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-delete-confirm");
+  assert.equal(afterCancel.props.open, false);
+
+  // Reopen and dismiss via Esc/backdrop -> closes without removing
+  findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-del-box1:7").props.onClick();
+  const reopened = findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-delete-confirm");
+  assert.equal(reopened.props.open, true);
+  reopened.props.onDismiss();
+  for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  assert.deepEqual(removed, []);
+  assert.equal(findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-delete-confirm").props.open, false);
+
+  // Reopen, then downgrade to free -> clears pending confirmation state
+  findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-del-box1:7").props.onClick();
+  assert.equal(findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-delete-confirm").props.open, true);
+  currentPlan = "free";
+  await dashboard.event("subscription", "free");
+  assert.equal(findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-delete-confirm").props.open, false);
+  assert.equal(typeof dashboard.render(env).panel.props.shortcuts["CmdOrCtrl+R"], "function");
+});
+
+test("panel shortcuts and ButtonBase controls handle refresh, detail Escape, and native accessibility labels", async () => {
+  let serverCalls = 0;
+  const nowMs = Date.now();
+  const { dashboard } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "render.notch": true },
+    outputsFn: () => ({ tray: true, panel: true, notch: "expanded", widget: { known: true, families: [] } }),
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") serverCalls += 1;
+      if (p === "/api/v1/server-group") return response([{ group: { id: 1, name: "HK" }, servers: [1] }]);
+      if (p === "/api/v1/server/1/metrics") return response({ data_points: [{ ts: nowMs - 60_000, value: 10 }, { ts: nowMs, value: 20 }] });
+      if (p === "/api/v1/server/1/service") {
+        return response([{ monitor_id: 1, monitor_name: "HK BGP", display_index: 1, server_id: 1, created_at: [nowMs - 60_000, nowMs], avg_delay: [12, 13] }]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+
+  // Unconfigured panel omits CmdOrCtrl+R and Escape
+  const unconfiguredPanel = dashboard.render({ inputs: { baseURL: "" } }).panel;
+  assert.deepEqual(JSON.parse(JSON.stringify(unconfiguredPanel.props.shortcuts)), {});
+
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+  serverCalls = 0;
+
+  const compactView = dashboard.render(env);
+  const compactPanel = compactView.panel;
+  assert.equal(typeof compactPanel.props.shortcuts["CmdOrCtrl+R"], "function");
+  assert.equal(compactPanel.props.shortcuts.Escape, undefined);
+
+  // Trigger CmdOrCtrl+R -> forces server refresh
+  compactPanel.props.shortcuts["CmdOrCtrl+R"]();
+  await new Promise(r => setImmediate(r));
+  assert.equal(serverCalls, 1);
+
+  // Verify key interactive controls render as ButtonBase with labels
+  for (const key of ["main-tab-servers", "group-1"]) {
+    const node = findNode(compactPanel, n => n.props?.key === key);
+    assert.equal(node.type, "ButtonBase", `${key} should be ButtonBase`);
+    assert.ok(node.props.label, `${key} should expose an accessibility label`);
+  }
+
+  // Table header cell in table view
+  const tableEnv = { inputs: { baseURL: "https://one.example.com", serverView: "table" } };
+  const thCpu = findNode(dashboard.render(tableEnv).panel, n => n.props?.key === "th-cpu");
+  assert.equal(thCpu.type, "ButtonBase");
+  assert.ok(thCpu.props.label);
+
+  // Wide split view keeps CmdOrCtrl+R without Escape
+  const widePanel = dashboard.render({ ...env, openMode: "window" }).panel;
+  assert.equal(typeof widePanel.props.shortcuts["CmdOrCtrl+R"], "function");
+  assert.equal(widePanel.props.shortcuts.Escape, undefined);
+
+  // Compact detail view binds Escape to return to server list, plus ButtonBase controls inside detail
+  findNode(compactPanel, n => n.props?.key === "srv-1").props.onClick();
+  await new Promise(r => setImmediate(r));
+  const detailPanel = dashboard.render(env).panel;
+  assert.equal(typeof detailPanel.props.shortcuts.Escape, "function");
+  const teaser = findNode(detailPanel, n => n.props?.key === "latency-teaser");
+  assert.equal(teaser.type, "ButtonBase");
+  assert.ok(teaser.props.label);
+
+  teaser.props.onClick();
+  const netPanel = dashboard.render(env).panel;
+  const monRow = findNode(netPanel, n => n.props?.key === "mon-1");
+  assert.equal(monRow.type, "ButtonBase");
+  assert.equal(monRow.props.label, "HK BGP");
+
+  detailPanel.props.shortcuts.Escape();
+  const afterEsc = dashboard.render(env).panel;
+  assert.equal(afterEsc.props.shortcuts.Escape, undefined);
+  assert.ok(findNode(afterEsc, n => n.props?.key === "srv-1"));
+
+  // Services mask toggle & Notch refresh button
+  findNode(afterEsc, n => n.props?.key === "main-tab-services").props.onClick();
+  const maskBtn = findNode(dashboard.render(env).panel, n => n.props?.key === "svc-mask-toggle");
+  assert.equal(maskBtn.type, "ButtonBase");
+  assert.ok(maskBtn.props.label);
+
+  const notchBtn = findNode(compactView.notch.expanded, n => n.props?.key === "notch-refresh");
+  assert.equal(notchBtn.type, "ButtonBase");
+  assert.ok(notchBtn.props.label);
+});
+
+test("tray.monospacedTitle is enabled when supported by the host", async () => {
+  const env = { inputs: { baseURL: "https://one.example.com", trayFormat: "online_total" } };
+  const { dashboard: modern } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "render.tray.monospacedTitle": true },
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  await modern.scheduled(env);
+  assert.equal(modern.render(env).tray.monospacedTitle, true);
+
+  const { dashboard: legacy } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: {},
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  await legacy.scheduled(env);
+  assert.equal(legacy.render(env).tray.monospacedTitle, undefined);
+});
+
+test("env.phase === 'preflight' fetches data for preview without opening WebSockets, shortcuts, or notifications", async () => {
+  let lastActive = new Date().toISOString();
+  const { dashboard, sockets, notifications, registeredShortcuts, notchStates } = loadDashboard({
+    capabilities: { shortcut: true, "notch.setState": true, "render.notch": true, "render.notch.activity": true },
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        return response([{ id: 1, name: "pre-node", last_active: lastActive, state: { cpu: 12 }, host: { mem_total: 1000 } }]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+  const inputs = { baseURL: "https://one.example.com", liveUpdates: true, quickShortcut: "CmdOrCtrl+Shift+N" };
+
+  await dashboard.scheduled({ phase: "preflight", inputs });
+  assert.equal(sockets.length, 0, "preflight must not open live WebSockets");
+  assert.deepEqual(registeredShortcuts, [], "preflight must not register global shortcuts");
+  assert.ok(JSON.stringify(dashboard.render({ phase: "preflight", inputs }).panel).includes("pre-node"));
+
+  // Even if server state changes while still in preflight, do not fire OS notifications or notch expansion
+  lastActive = "2000-01-01T00:00:00Z";
+  await dashboard.scheduled({ phase: "preflight", inputs });
+  assert.equal(notifications.length, 0);
+  assert.equal(notchStates.length, 0);
 });
