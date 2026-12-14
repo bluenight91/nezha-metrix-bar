@@ -32,9 +32,9 @@
 
 ## 功能
 
-- **托盘** — 默认 `21/21 · 1.2M/s` 在线数 + 总带宽，共 7 种格式可配，含 3 种 macOS 富渲染模式（箭头严格垂直对齐的双行紧凑速率、速率 + 迷你面积图、CPU + 迷你趋势图），不支持平台自动回退文本；支持通过 `showTrayIcon` 自由开关菜单栏 Logo，或开启 `hideTrayWhenHealthy` 在全绿时自动隐藏菜单栏项、异常时立即浮现（Metrix.Bar 0.4.1+）；右键菜单支持原地稳定刷新、去重刷新项、级联子菜单切换分组 / 直达带徽章的各标签页、一键切换 URL/IP 打码与快捷打开哪吒；支持在设置中录制全局快捷键（`quickShortcut`）一键直达告警并刷新
+- **托盘** — 默认 `21/21 · 1.2M/s` 在线数 + 总带宽，共 7 种格式可配，含 3 种 macOS 富渲染模式（箭头严格垂直对齐的双行紧凑速率、速率 + 迷你面积图、CPU + 迷你趋势图），不支持平台自动回退文本；文本模式也会通过 `tray.monospacedTitle` 启用等宽数字防抖动；支持通过 `showTrayIcon` 自由开关菜单栏 Logo，或开启 `hideTrayWhenHealthy` 在全绿时自动隐藏菜单栏项、异常时立即浮现（Metrix.Bar 0.4.1+）；右键菜单支持原地稳定刷新、去重刷新项、级联子菜单切换分组 / 直达带徽章的各标签页、一键切换 URL/IP 打码与快捷打开哪吒；支持在设置中录制全局快捷键（`quickShortcut`）一键直达告警并刷新
 - **刘海屏 Notch（Plus）** — 左右侧翼显示健康着色图标 + 紧凑数值（支持聚合网速 / 双行上下行速率 / 下行 / 上行 / 平均 CPU / 在线数共 6 种模式），悬停/点击展开 OLED 暗色三格 KPI 趋势磁贴与分组热点节点/告警卡片；节点离线、探针异常、流量超限或收到 Inbox 告警时自动弹出限时动态岛，在 Metrix.Bar 0.3.3+ 中开启「Allow automatic notch expansion」后严重告警还可自动短时展开详情卡片
-- **精致视觉与首帧自适应布局** — `material="solid"` 通透纯色基底 + `match-media` 极细发丝边框 + 全宽等分顶部标签栏 + 自适应内容高度；支持 `panelWidth` 小（400px）/ 中（460px）/ 大（520px）三档统一面板宽度；Metrix.Bar 0.4.2+ 通过 `env.openMode` 在打开前首帧确定 Flyout / Dialog / Window / Fullscreen 布局，旧版自动沿用 viewport 回退；独立策划的克制色板（常规数字保持主字色，状态/趋势采用哪吒蓝、天青、翡翠绿与靛蓝点缀）、顶部 4 格微渐变 KPI 趋势磁贴与无边框 SVG 图标按钮
+- **精致视觉、沉浸式窗口与键盘快捷键** — `material="solid"` 通透纯色基底 + `window-style="immersive"` 沉浸式窗口（Metrix.Bar 0.5.0+） + `match-media` 极细发丝边框 + 全宽等分顶部标签栏 + 自适应内容高度；支持 `panelWidth` 小（400px）/ 中（460px）/ 大（520px）三档统一面板宽度；Metrix.Bar 0.4.2+ 通过 `env.openMode` 在打开前首帧确定 Flyout / Dialog / Window / Fullscreen 布局，旧版自动沿用 viewport 回退；面板内支持 `Cmd/Ctrl+R` 立即刷新与 `Esc` 从单机详情返回列表，关键交互控件统一采用原生 `ButtonBase`；独立策划的克制色板（常规数字保持主字色，状态/趋势采用哪吒蓝、天青、翡翠绿与靛蓝点缀）、顶部 4 格微渐变 KPI 趋势磁贴与无边框 SVG 图标按钮
 - **服务器 Tab** — 哪吒原生分组 + 星标 Watchlist（`全部 / 已选` 切换，托盘与汇总跟随关注范围；空关注 = 全部）
   - 顶部 4 格趋势 KPI 磁贴：在线比、↓/↑ 实时带宽迷你图、平均 CPU 迷你图；下方轻排累计 ↓↑ 流量与异常提示；离线机器的旧速率不会计入实时汇总
   - 双视图切换：Flyout 默认 3 层精炼卡片网格，亦可一键切至**可排序紧凑表格**（支持按节点 / CPU / 内存 / 磁盘 / 下行 / 上行 / 负载点击升降序）；在宽窗口或独立 App（宽度 ≥ 860 DIP）自动展开**左侧列表 + 右侧实时详情**双栏布局
@@ -47,7 +47,7 @@
   - Metrix.Bar 0.3+ 支持安装多个 Nezha 实例以同时放置不同模式的小组件或监控多套哪吒集群
 - **流量 Tab** — 周期流量提醒（来自 `/api/v1/service` 的 `cycle_transfer_stats`）：每条周期一张卡，显示已用/配额、剩余量、已用流量占比与周期时间占比双进度条对比、精简周期起止与剩余时间；按当前速率预计期末超额时高亮提示预计百分比，≥80% 变橙、≥95% 变红
 - **服务 Tab** — HTTP / Ping / TCP 探测列表：存活率、最新延迟、失败标红；类型过滤；支持通过设置项 `maskServiceTargets` 或筛选栏右侧快捷按钮一键对探测目标 URL / 域名 / IP 脱敏打码
-- **关注 Tab + Plus Inbox 告警** — 实时关注事项（离线主机 + 失败探测 + 周期流量阈值）+ **Metrix.Bar Plus 收件箱 Webhook / 邮件告警流**（接收哪吒后端完整规则告警，支持展开详情、一键复制对勾反馈、标记已读/未读与删除，未绑定时一键直达收件箱设置）+ PAT `nezha:alertrule:read` 告警规则列表
+- **关注 Tab + Plus Inbox 告警** — 实时关注事项（离线主机 + 失败探测 + 周期流量阈值）+ **Metrix.Bar Plus 收件箱 Webhook / 邮件告警流**（接收哪吒后端完整规则告警，支持展开详情、一键复制对勾反馈、标记已读/未读与二次确认删除，未绑定时一键直达收件箱设置）+ PAT `nezha:alertrule:read` 告警规则列表
 - **通知、无障碍与省流恢复** — 离线 / 探测失败 / 周期流量 / Inbox 告警均支持点击通知直达对应节点或告警；在 Metrix.Bar 0.3.3+ 支持副标题、macOS 通知分组、单次多条告警自动合并以及低优先级静音推送；在 0.3.4+ 启用 `keep-alive="true"` 后台持续推送；在 0.4.5+ 系统凭据库解锁恢复 PAT 时自动重置缓存与权限域；在 0.4.6+ 响应订阅变更同步 Inbox（减少未绑定时的后台空轮询）、支持 `prefers-reduced-motion` 减弱动态与 `prefers-contrast` 提高对比度，未配置或鉴权失败时支持一键打开看板设置页；同时基于 `$metrix.outputs()` 按需裁剪渲染与详情请求，并监听 `network.change` 在唤醒/切网后即时重连刷新
 - **认证** — 游客模式（站点需允许未登录读取）或 PAT；强制登录站点会显示明确的「请填写 API Token」提示
 - **数据通道** — `liveUpdates` 开启时，游客站点使用 `/api/v1/ws/server` WebSocket + 每 30 秒 REST 对账；关闭后完全使用 REST。PAT 始终按配置间隔（2–60s）进行 REST 轮询（Worker 的 WebSocket 无法携带 `Authorization` 头，把 PAT 放进 URL 会泄漏）
@@ -118,13 +118,13 @@ PAT 在管理前端 **设置 → API Tokens** 创建；Token 只会保存在系�
 
 ```sh
 git clone https://github.com/bluenight91/nezha-metrix-bar
-node --test helpers.test.mjs runtime.test.mjs   # 纯函数 + 真实 .bar 脚本运行时测试（141 个）
+node --test helpers.test.mjs runtime.test.mjs   # 纯函数 + 真实 .bar 脚本运行时测试（145 个）
 ```
 
 - `nezha.bar` — 看板本体（单文件，协议 v0）
 - `helpers.mjs` — 纯函数（数据合并 / 汇总 / 格式化），同步内联进 `nezha.bar`
 - `helpers.test.mjs` — Node 内置 test runner 的纯函数单元测试
-- `runtime.test.mjs` — 使用 mock fetch / WebSocket 执行真实 `.bar` 脚本，覆盖连接切换、WS 开关、分级轮询、超时、详情并发去重、`openMode` 首帧布局与旧版回退、面板高度和 Widget 主要交互
+- `runtime.test.mjs` — 使用 mock fetch / WebSocket 执行真实 `.bar` 脚本，覆盖连接切换、WS 开关、分级轮询、超时、详情并发去重、`openMode` 首帧布局与旧版回退、面板快捷键、`AlertDialog` 确认、`preflight` 隔离、面板高度和 Widget 主要交互
 - `assets/` — 截图（由 Metrix.Bar Local API `/v0/check` 的 fixture + screenshot 功能渲染，只使用虚构数据）
 
 质量门：Metrix.Bar Local API `/v0/validate` + 带 fixture 的 `/v0/check`（Tab、星标、关注过滤、搜索、详情进出、告警跳转、四种 Widget 模式与三种尺寸）。
