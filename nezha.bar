@@ -4,7 +4,7 @@
      notch="true"
      keep-alive="true"
      category="monitoring"
-     version="2.3.1"
+     version="2.4.0"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBkPSJNMjEuMSAwdjE4Ni4yTDE1Mi40IDI2OCA0NjMuOCA3OC42IDQ0MS43IDc3VjB6IiBzdHlsZT0iZmlsbC1ydWxlOmV2ZW5vZGQ7Y2xpcC1ydWxlOmV2ZW5vZGQ7ZmlsbDojMGE5NGYyIi8+PHBhdGggZD0iTTE2My45IDM3MCAyMS4xIDI3OS45djEyOC4zTDIzMC43IDUxMmwyMDkuNi0xMDMuOFYxNzUuOEw0OTEgOTMuM3oiIHN0eWxlPSJmaWxsLXJ1bGU6ZXZlbm9kZDtjbGlwLXJ1bGU6ZXZlbm9kZDtmaWxsOiMwMzM4ZDYiLz48L3N2Zz4="
      description="Monitor Nezha servers, service probes, cycle traffic, and live alerts from your menu bar, notch, and desktop widgets."
      license="AGPL-3.0-only"
@@ -105,6 +105,11 @@
       <option value="medium" label="Medium (460px)"><locale lang="zh-Hans" label="中（460px · 均衡）" /><locale lang="zh-Hant" label="中（460px · 均衡）" /></option>
       <option value="large" label="Large (520px)"><locale lang="zh-Hans" label="大（520px · 宽松）" /><locale lang="zh-Hant" label="大（520px · 寬鬆）" /></option>
     </input>
+    <input name="windowAllWorkspaces" type="bool" label="Show Window on All Workspaces" default="false"
+           help="Keep independent Nezha windows visible across all virtual desktops / Spaces (macOS &amp; Linux X11, Metrix.Bar 0.5.2+).">
+      <locale lang="zh-Hans" label="独立窗口在所有桌面空间可见" help="开启独立窗口或独立 App 时，在所有虚拟桌面 / 调度中心空间中保持可见（macOS / Linux X11，需 Metrix.Bar 0.5.2+）。" />
+      <locale lang="zh-Hant" label="獨立視窗在所有桌面空間可見" help="開啟獨立視窗或獨立 App 時，在所有虛擬桌面／空間中保持可見（macOS / Linux X11，需 Metrix.Bar 0.5.2+）。" />
+    </input>
     <input name="widgetMode" type="select" label="Desktop Widget" default="overview"
            help="Content shown by desktop widgets from this instance. Install multiple Nezha instances in Metrix.Bar 0.3+ if you want different widget modes side by side.">
       <locale lang="zh-Hans" label="桌面小组件内容" help="选择此实例桌面小组件展示的内容。Metrix.Bar 0.3+ 支持安装多个 Nezha 实例，分别绑定不同小组件模式或不同哪吒面板。" />
@@ -154,13 +159,13 @@ Quick Setup
 2. If your site enables force_auth or you want hidden servers and alert rules, create a read-only PAT (nzp_…) in Nezha Admin → Settings → API Tokens with nezha:inventory:read, nezha:server:read, nezha:service:read (and optionally nezha:alertrule:read), then paste it into API Token (PAT). Tokens are stored in your system credential store.
 
 Highlights
-- Menu Bar Rich Rendering & Smart Menu (macOS / 0.4.1+): Choose stacked ↑↓ rates (aligned arrows), rate + traffic sparkline, or cluster CPU + trend sparkline; text tray modes also use tabular monospaced digits to prevent width jitter; toggle the logo or hide the menu bar while healthy; right-click for stable submenus to switch server groups, jump straight to tabs with live badges, or toggle URL/IP masking.
-- Unified Panel Width, Immersive Window & Keyboard Shortcuts: Pick Small (400px), Medium (460px), or Large (520px) flyout width; wide windows and standalone apps open with an immersive title bar (Metrix.Bar 0.5.0+) and switch to a sortable table + live detail split view. On Metrix.Bar 0.4.2+, env.openMode selects the correct layout before the first frame. Press Cmd/Ctrl+R to refresh or Esc to return from server details.
-- Notch & Auto-Expand Alerts (Plus): Compact status on the wings, hover/click for cluster overview, timed alert highlights, and brief auto-expansion on critical alerts when "Allow automatic notch expansion" is enabled in Display Settings.
+- Menu Bar Rich Rendering & Smart Menu (macOS / 0.4.1+): Choose stacked ↑↓ rates (aligned arrows), rate + traffic sparkline, or cluster CPU + trend sparkline; text tray modes use fixed-width K/s+ figure-space padding and tabular monospaced digits to eliminate width jitter; toggle the logo or hide the menu bar while healthy; right-click for stable submenus to switch server groups, jump straight to tabs with live badges, or toggle URL/IP masking.
+- Unified Panel Width, Immersive Window & Keyboard Shortcuts: Pick Small (400px), Medium (460px), or Large (520px) flyout width; wide windows and standalone apps open with an immersive title bar (Metrix.Bar 0.5.0+), optionally stay visible across all workspaces (0.5.2+), flash for attention on critical alerts, and switch to a sortable table + live detail split view. Right-click any server card/row for quick actions with macOS haptic feedback (0.5.3+). Press Cmd/Ctrl+R to refresh or Esc to return from server details.
+- Priority-Aware Notifications & Notch Alerts (Plus): Notifications assign Focus-aware interruption levels (`timeSensitive` for critical outages, `passive` for info/early traffic alerts on 0.5.3+); compact notch status on the wings, dark-themed expansion with stale-update notices, timed alert highlights, and brief auto-expansion on critical alerts when enabled in Display Settings.
 - Background Monitoring, Wake Recovery & Custom Shortcut: Stays active in the background on Metrix.Bar 0.3.4+, automatically reconnects live WebSocket and refreshes after sleep wake on 0.4.1+, recovers smoothly when PAT credential stores unlock on 0.4.5+, and supports an optional global shortcut for instant alert jump + refresh.
-- Native Webhook / Email Alert Feed (Plus Inbox): Bind a Metrix.Bar Inbox to this dashboard and point Nezha's notification channel at it to receive every rule alert (even while your computer sleeps). Syncs automatically on subscription changes (0.4.6+), opens settings directly when unbound, and confirms before permanent deletion.
+- Native Webhook / Email Alert Feed (Plus Inbox): Bind a Metrix.Bar Inbox to this dashboard and point Nezha's notification channel at it to receive every rule alert (even while your computer sleeps). Syncs automatically on subscription changes (0.4.6+), opens settings directly when unbound, and uses native destructive AlertDialog confirmation (0.5.4+) before permanent deletion.
 - Quick Settings & Accessibility: One-click Settings buttons for setup and Inbox binding, native ButtonBase controls, plus Reduce Motion & Increase Contrast support (0.4.6+).
-- Multi-Size Desktop Widgets: Small, Medium, and Large widgets supporting Fleet Overview, Single Server, Cycle Traffic, and Attention modes, with multicolor SVG logo rendering on Metrix.Bar 0.4.3+. On Metrix.Bar 0.4.2+, macOS, Windows, and Linux provide Settings → Companion Tools → Check / Refresh for widget integration. If Check reports that registration or setup is required, run Set Up first and then Refresh. Use this recovery flow after an app update before removing and re-adding a blank card.]]>
+- Multi-Size Desktop Widgets: Small, Medium, and Large widgets supporting Fleet Overview, Single Server, Cycle Traffic, and Attention modes, displaying last-updated stale notices on refresh failures and multicolor SVG logo rendering on Metrix.Bar 0.4.3+. On Metrix.Bar 0.4.2+, macOS, Windows, and Linux provide Settings → Companion Tools → Check / Refresh for widget integration. If Check reports that registration or setup is required, run Set Up first and then Refresh. Use this recovery flow after an app update before removing and re-adding a blank card.]]>
     <locale lang="zh-Hans"><![CDATA[连接哪吒监控 V2（Nezha Monitoring）面板，支持游客模式或 PAT 认证。本看板只读，不执行终端、文件管理或 MCP 写操作。
 
 快速配置
@@ -168,13 +173,13 @@ Highlights
 2. 如站点启用了 force_auth，或需要读取隐藏节点与告警规则，请在哪吒管理端「设置 → API Tokens」创建只读 PAT（nzp_…），勾选 nezha:inventory:read、nezha:server:read、nezha:service:read（可选 nezha:alertrule:read），填入「API Token（PAT）」。令牌仅保存在系统凭据库中。
 
 主要特性
-- 菜单栏富渲染与增强右键菜单（macOS / 0.4.1+）：支持箭头垂直对齐的双行紧凑速率、迷你流量/CPU 趋势图，文本模式也启用等宽数字防抖动；可自由开关 Logo 或开启「正常时隐藏菜单栏图标」；右键菜单支持级联子菜单切换分组、带状态徽章直达各标签页与一键打码。
-- 沉浸式窗口、统一宽度与面板快捷键：提供「菜单栏面板宽度」小（400px）/ 中（460px）/ 大（520px）三档调节，搭配全宽等分标签栏与自适应分组胶囊栏；在宽窗口或独立 App 下默认采用沉浸式窗口（Metrix.Bar 0.5.0+）并在宽度 ≥ 860 时自动展开左侧可排序表格 + 右侧实时详情双栏视图；Metrix.Bar 0.4.2+ 通过 env.openMode 在首帧确定布局。面板内支持 Cmd/Ctrl+R 立即刷新、Esc 从单机详情返回列表。
-- 刘海屏与告警自动展开（Plus）：左右侧翼显示紧凑状态，悬停/点击展开集群概览；发生离线、探针异常、流量预警或高优 Inbox 告警时限时高亮提醒，在显示设置中开启「允许自动展开刘海屏」后还可自动短时展开告警卡片。
+- 菜单栏富渲染与增强右键菜单（macOS / 0.4.1+）：支持箭头垂直对齐的双行紧凑速率、迷你流量/CPU 趋势图，纯文本模式结合固定 K/s+ 最小单位、等宽数字空格与 tray.monospacedTitle 彻底消除网速宽度抖动；可自由开关 Logo 或开启「正常时隐藏菜单栏图标」；右键菜单支持级联子菜单切换分组、带状态徽章直达各标签页与一键打码。
+- 沉浸式窗口、独立窗口增强与快捷交互：提供「菜单栏面板宽度」三档调节与全宽等分标签栏；在宽窗口或独立 App 下默认采用沉浸式窗口（0.5.0+）并支持「在所有桌面空间可见」（0.5.2+）与严重告警任务栏/Dock 闪烁提醒；面板内支持 Cmd/Ctrl+R 立即刷新与 Esc 返回，服务器卡片/表格行支持右键快捷菜单，复制/关注/删除操作在 macOS 上提供轻触感反馈（0.5.3+）。
+- 优先级通知与刘海屏动态岛（Plus）：通知按严重程度自动分级（离线/探针/95% 流量/严重 Inbox 使用 timeSensitive，低优预警/恢复使用 passive，0.5.3+）；刘海屏采用深色语义主题并在刷新失败时展示上次更新时间，支持定时动态岛高亮与自动短时展开。
 - 后台保活、唤醒与凭据解锁恢复：在 Metrix.Bar 0.3.4+ 中支持无可见入口后台保活；0.4.1+ 休眠唤醒时自动重置并恢复实时 WebSocket 与全量数据；0.4.5+ 凭据库解锁恢复 PAT 时立即刷新权限域与规则；支持录制全局快捷键一键跳转告警并刷新。
-- 原生 Webhook / 邮件告警流（Plus 收件箱）：在 Metrix.Bar 创建收件箱并绑定到此实例，将哪吒通知渠道指向该地址，即可在「关注」页接收完整规则告警（含设备休眠期间）。支持随订阅状态变化即时同步（0.4.6+）、一键直达收件箱绑定设置，永久删除前会弹出确认对话框。
+- 原生 Webhook / 邮件告警流（Plus 收件箱）：在 Metrix.Bar 创建收件箱并绑定到此实例，将哪吒通知渠道指向该地址，即可在「关注」页接收完整规则告警（含设备休眠期间）。支持随订阅状态变化即时同步（0.4.6+）、一键直达收件箱绑定设置，永久删除前弹出原生危险态确认对话框（0.5.4+）。
 - 一键配置与无障碍适配：未配置或未绑定收件箱时支持一键跳转对应设置页；统一使用原生 ButtonBase 交互控件并全面响应减弱动态与提高对比度设置（0.4.6+）。
-- 多尺寸桌面小组件：支持小、中、大三种尺寸与总览 / 单机 / 周期流量 / 关注四种模式，0.4.3+ 小组件显示彩色官方标志；可安装多个实例分别绑定不同模式或集群。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可透過「设置 → 附属工具 → Check / Refresh」检查和恢复小组件集成；若 Check 提示未注册或需要设置，请先执行 Set Up 再 Refresh。应用更新后卡片空白时，先按此流程恢复，再考虑移除並重新添加卡片。]]></locale>
+- 多尺寸桌面小组件：支持小、中、大三种尺寸与总览 / 单机 / 周期流量 / 关注四种模式，遇刷新失败或数据过期时保留上次快照并标注「未更新 · 上次 HH:mm」，0.4.3+ 小组件显示彩色官方标志；Metrix.Bar 0.4.2+ 可通过「设置 → 附属工具 → Check / Refresh」检查和恢复小组件集成。]]></locale>
     <locale lang="zh-Hant"><![CDATA[連接哪吒監控 V2（Nezha Monitoring）面板，支援訪客模式或 PAT 驗證。本看板嚴格唯讀，不執行終端機、檔案管理或 MCP 寫入操作。
 
 快速設定
@@ -182,13 +187,13 @@ Highlights
 2. 若站點啟用了 force_auth，或需要讀取隱藏節點與告警規則，請在哪吒管理端「設定 → API Tokens」建立唯讀 PAT（nzp_…），勾選 nezha:inventory:read、nezha:server:read、nezha:service:read（選填 nezha:alertrule:read），填入「API Token（PAT）」。權杖僅儲存在系統憑證庫中。
 
 主要特色
-- 選單列富渲染與增強右鍵選單（macOS / 0.4.1+）：支援箭頭垂直對齊的雙行精簡速率、迷你流量／CPU 趨勢圖，純文字模式亦啟用等寬數字防抖動；可自由開關 Logo 或啟用「正常時隱藏選單列圖示」；右鍵選單支援階層子選單切換分組、附狀態徽章直達各分頁與一鍵打碼。
-- 沉浸式視窗、統一寬度與面板快速鍵：提供「選單列面板寬度」小（400px）/ 中（460px）/ 大（520px）三檔調整，搭配全寬等分分頁列與自適應分組膠囊列；在寬視窗或獨立 App 下預設採用沉浸式視窗（Metrix.Bar 0.5.0+）並於寬度 ≥ 860 時自動展開左側可排序表格 + 右側即時詳情雙欄檢視；Metrix.Bar 0.4.2+ 透過 env.openMode 在首幀確定佈局。面板內支援 Cmd/Ctrl+R 立即重新整理、Esc 從單機詳情返回列表。
-- 瀏海屏與告警自動展開（Plus）：左右側翼顯示精簡狀態，懸停/點擊展開叢集概覽；發生離線、探針異常、流量預警或高優 Inbox 告警時限時高亮提醒，在顯示設定中開啟「允許自動展開瀏海屏」後還可自動短時展開告警卡片。
-- 背景保活、喚醒與憑證解鎖恢復：在 Metrix.Bar 0.3.4+ 中支援無可見入口背景保活；0.4.1+ 休眠喚醒時自動重置並恢復即時 WebSocket 與全量資料；0.4.5+ 憑證庫解鎖恢復 PAT 時立即重新整理權限域與規則；支援在設定中錄製全域快速鍵一鍵跳轉告警並重新整理。
-- 原生 Webhook / 郵件告警流（Plus 收件匣）：在 Metrix.Bar 建立收件匣並綁定至此實例，將哪吒通知管道指向該位址，即可在「關注」頁接收完整規則告警（含裝置休眠期間）。支援隨訂閱狀態變化即時同步（0.4.6+）、一鍵直達收件匣綁定設定，永久刪除前會彈出確認對話方塊。
+- 選單列富渲染與增強右鍵選單（macOS / 0.4.1+）：支援箭頭垂直對齊的雙行精簡速率、迷你流量／CPU 趨勢圖，純文字模式結合固定 K/s+ 最小單位、等寬數字空格與 tray.monospacedTitle 徹底消除寬度抖動；可自由開關 Logo 或啟用「正常時隱藏選單列圖示」；右鍵選單支援階層子選單切換分組、附狀態徽章直達各分頁與一鍵打碼。
+- 沉浸式視窗、獨立視窗增強與快速互動：提供三檔寬度調整與全寬等分分頁列；寬視窗或獨立 App 下預設採用沉浸式視窗（0.5.0+），支援「在所有桌面空間可見」（0.5.2+）與嚴重告警工作列／Dock 閃爍提醒；支援 Cmd/Ctrl+R 立即重新整理與 Esc 返回，伺服器卡片／表格列支援右鍵選單，複製／關注／刪除在 macOS 提供觸覺回饋（0.5.3+）。
+- 優先級通知與瀏海屏動態島（Plus）：通知依嚴重程度自動分級（離線／探針／95% 流量／嚴重收件匣採 timeSensitive，低優預警與恢復採 passive，0.5.3+）；瀏海屏採用深色語意主題並在重新整理失敗時顯示上次更新時間，支援限時動態島提醒與自動短時展開。
+- 背景保活、喚醒與憑證解鎖恢復：在 Metrix.Bar 0.3.4+ 中支援無可見入口背景保活；0.4.1+ 休眠喚醒時自動重置並恢復即時 WebSocket 與全量資料；0.4.5+ 憑證庫解鎖恢復 PAT 時立即重新整理權限域與規則；支援錄製全域快速鍵一鍵跳轉告警並重新整理。
+- 原生 Webhook / 郵件告警流（Plus 收件匣）：在 Metrix.Bar 建立收件匣並綁定至此實例，將哪吒通知管道指向該位址，即可在「關注」頁接收完整規則告警（含裝置休眠期間）。支援隨訂閱狀態變化即時同步（0.4.6+）、一鍵直達收件匣綁定設定，永久刪除前彈出原生危險態確認對話方塊（0.5.4+）。
 - 一鍵設定與輔助使用適配：未設定或未綁定收件匣時支援一鍵跳轉對應設定頁；統一採用原生 ButtonBase 互動控制項並全面回應減少動態與提高對比設定（0.4.6+）。
-- 多尺寸桌面小工具：支援小、中、大三種尺寸與總覽 / 單機 / 週期流量 / 關注四種模式，0.4.3+ 小工具顯示彩色官方標誌；可安裝多個實例分別綁定不同模式或叢集。Metrix.Bar 0.4.2+ 的 macOS / Windows / Linux 均可透過「設定 → 附屬工具 → Check / Refresh」檢查與恢復小工具整合；若 Check 提示未註冊或需要設定，請先執行 Set Up 再 Refresh。應用更新後卡片空白時，先按此流程恢復，再考慮移除並重新加入卡片。]]></locale>
+- 多尺寸桌面小工具：支援小、中、大三種尺寸與總覽 / 單機 / 週期流量 / 關注四種模式，遇重新整理失敗或資料過期時保留上次快照並標註更新時間，0.4.3+ 小工具顯示彩色官方標誌；Metrix.Bar 0.4.2+ 可透過「設定 → 附屬工具 → Check / Refresh」檢查與恢復小工具整合。]]></locale>
   </docs>
 
   <script apis="app localStorage notification shell websocket clipboard match-media shortcut"><![CDATA[
@@ -430,6 +435,20 @@ function formatRate(bytesPerSec, compact = false) {
   return `${v.toFixed(digits)}${units[i]}`;
 }
 
+function formatTrayRate(bytesPerSec) {
+  const abs = Math.abs(Number(bytesPerSec) || 0);
+  if (abs < 100) return `${"0".padStart(3, "\u2007")}K/s`;
+  const units = ["K/s", "M/s", "G/s", "T/s"];
+  let v = abs / 1024;
+  let i = 0;
+  while (v >= 999.5 && i < units.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  const num = v < 9.95 ? v.toFixed(1) : String(Math.round(v));
+  return `${num.padStart(3, "\u2007")}${units[i]}`;
+}
+
 function pickRateScale(maxBytesPerSec) {
   const peak = Math.max(0, Number(maxBytesPerSec) || 0);
   if (peak >= 1024 ** 3) return { divisor: 1024 ** 3, unit: "GB/s" };
@@ -669,9 +688,9 @@ function filterServers(list, query) {
 
 function trayTitle(format, summary) {
   const on = `${summary.online}/${summary.total}`;
-  const total = formatRate(summary.netDown + summary.netUp, true);
-  const down = formatRate(summary.netDown, true);
-  const up = formatRate(summary.netUp, true);
+  const total = formatTrayRate(summary.netDown + summary.netUp);
+  const down = formatTrayRate(summary.netDown);
+  const up = formatTrayRate(summary.netUp);
   switch (format) {
     case "total":
       return total;
@@ -781,6 +800,28 @@ function formatClockTime(ts) {
   if (Number.isNaN(d.getTime())) return "";
   const pad = n => String(n).padStart(2, "0");
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatStaleNotice({ loadedAt = 0, error = "", nowMs = Date.now(), refreshSec = 5, locale = "zh" } = {}) {
+  const ts = Number(loadedAt) || 0;
+  if (ts <= 0) return null;
+  const clock = formatClockTime(ts);
+  if (!clock) return null;
+  const isZh = locale !== "en";
+  if (error) {
+    return {
+      failed: true,
+      text: isZh ? `未更新 · 上次 ${clock}` : `Not updated · last ${clock}`,
+    };
+  }
+  const staleAfterMs = Math.max(180_000, (Number(refreshSec) || 5) * 6000);
+  if (nowMs - ts > staleAfterMs) {
+    return {
+      failed: false,
+      text: isZh ? `数据较旧 · ${clock}` : `As of ${clock}`,
+    };
+  }
+  return null;
 }
 
 function formatDuration(seconds) {
@@ -1124,7 +1165,7 @@ function buildTrayContent({ format, summary, history = [], canIcon = false, show
     const labelBox = {
       type: "Row",
       props: { width: labelWidth, height: 22, alignItems: "center", justify: "end" },
-      children: [{ type: "Text", props: { text: label, fontSize: 12, fontWeight: 600 }, children: [] }],
+      children: [{ type: "Text", props: { text: label, fontSize: 12, fontWeight: 600, textAlign: "end" }, children: [] }],
     };
     const parts = [iconNode ? 14 : 0, labelWidth, chart ? 38 : 0].filter(Boolean);
     const width = parts.reduce((a, b) => a + b, 0) + Math.max(0, parts.length - 1) * gap + 2;
@@ -1143,7 +1184,7 @@ function buildTrayContent({ format, summary, history = [], canIcon = false, show
     children: [
       { type: "Text", props: { text: arrow, fontSize: 9.5, fontWeight: 500 }, children: [] },
       { type: "Spacer", props: {}, children: [] },
-      { type: "Text", props: { text: val, fontSize: 9.5, fontWeight: 500 }, children: [] },
+      { type: "Text", props: { text: val, fontSize: 9.5, fontWeight: 500, textAlign: "end" }, children: [] },
     ],
   });
   const stacked = {
@@ -1558,13 +1599,78 @@ function buildTrayMenu({
   return menu;
 }
 
-function supportsMulticolorWidgetLogo(appVersion) {
+function isAppVersionAtLeast(appVersion, minMajor, minMinor, minPatch) {
   const m = String(appVersion || "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/);
   if (!m) return false;
   const major = Number(m[1]);
   const minor = Number(m[2]);
   const patch = Number(m[3]);
-  return major > 0 || minor > 4 || (minor === 4 && patch >= 3);
+  if (major !== minMajor) return major > minMajor;
+  if (minor !== minMinor) return minor > minMinor;
+  return patch >= minPatch;
+}
+
+function supportsMulticolorWidgetLogo(appVersion) {
+  return isAppVersionAtLeast(appVersion, 0, 4, 3);
+}
+
+function supportsDestructiveDialogButton(appVersion) {
+  return isAppVersionAtLeast(appVersion, 0, 5, 4);
+}
+
+function resolveNotificationLevel(kind, { critical = false, info = false } = {}) {
+  if (kind === "offline" || kind === "probe") return "timeSensitive";
+  if (kind === "traffic") return critical ? "timeSensitive" : "passive";
+  if (kind === "pace") return "passive";
+  if (kind === "inbox") {
+    if (critical) return "timeSensitive";
+    if (info) return "passive";
+    return "active";
+  }
+  return critical ? "timeSensitive" : (info ? "passive" : "active");
+}
+
+function buildServerContextMenu({ caps = {}, t = {}, starred = false, baseURL = "", actions = {} } = {}) {
+  const mk = raw => {
+    const out = { label: raw.label };
+    if (raw.onClick) out.onClick = raw.onClick;
+    if (raw.disabled) out.disabled = true;
+    if (raw.checked !== undefined) out.checked = Boolean(raw.checked);
+    if (caps.trayMenuId && raw.id) out.id = raw.id;
+    if (caps.trayMenuIcon && raw.icon) out.icon = raw.icon;
+    return out;
+  };
+  const items = [
+    mk({
+      id: "srv-detail",
+      label: t.viewDetail || "View Details",
+      icon: "lucide:info",
+      onClick: actions.onInspect,
+    }),
+    mk({
+      id: "srv-star",
+      label: starred ? (t.unstarServer || "Remove from Watchlist") : (t.starServer || "Add to Watchlist"),
+      icon: "lucide:star",
+      checked: Boolean(starred),
+      onClick: actions.onToggleStar,
+    }),
+    mk({
+      id: "srv-copy",
+      label: t.copySummary || "Copy Summary",
+      icon: "lucide:copy",
+      onClick: actions.onCopy,
+    }),
+  ];
+  if (baseURL) {
+    items.push({ separator: true });
+    items.push(mk({
+      id: "srv-open",
+      label: t.openNezha || "Open Nezha",
+      icon: "lucide:external-link",
+      onClick: actions.onOpenWeb,
+    }));
+  }
+  return items;
 }
 
 function shouldPollInbox({
@@ -1707,6 +1813,8 @@ const I18N = {
     deleteInboxMsg: name => `${name ? `${name}\n\n` : ""}将从收件箱永久删除，无法恢复。`,
     starServer: "加入关注",
     unstarServer: "取消关注",
+    viewDetail: "查看详情",
+    copySummary: "复制摘要",
     collapse: "收起",
     expand: "展开",
     wsDegraded: "实时通道不可用，已回退轮询",
@@ -1853,6 +1961,8 @@ const I18N = {
     deleteInboxMsg: name => `${name ? `${name}\n\n` : ""}This permanently removes the message from your Inbox and cannot be undone.`,
     starServer: "Add to Watchlist",
     unstarServer: "Remove from Watchlist",
+    viewDetail: "View Details",
+    copySummary: "Copy Summary",
     collapse: "Less",
     expand: "More",
     wsDegraded: "Live stream unavailable; polling",
@@ -1919,6 +2029,9 @@ let notchMetric = "rate";
 let notchActivityEnabled = true;
 let serverViewPref = "auto";
 let panelWidthPref = "medium";
+let windowAllWorkspaces = false;
+let syncedAllWorkspaces = null;
+let panelAttentionActive = false;
 let viewOverride = localStorage.getItem("nezha.view") || "";
 let widgetMode = "overview";
 let widgetServer = "";
@@ -2055,6 +2168,10 @@ const caps = {
   notifSubtitle: null,
   notifGroup: null,
   notifSilent: null,
+  notifLevel: false,
+  panelFlashFrame: false,
+  panelAllWorkspaces: false,
+  shellHaptic: false,
   widgetChart: true,
   inboxBoxes: false,
   inboxMessage: false,
@@ -2096,7 +2213,7 @@ async function probeCapabilities() {
   };
   const [
     tc, tci, tic, tmt, th, tmid, tmicon, tmbadge, tmsub, tmradio, tmkeep, tmsc, tmhdr, sc,
-    sopen, notch, na, ns, nsub, ngrp, nsil, wc, ib, im, ir,
+    sopen, notch, na, ns, nsub, ngrp, nsil, nlev, pff, paw, sh, wc, ib, im, ir,
   ] = await Promise.all([
     probe("render.tray.content"),
     probe("render.tray.content.icon"),
@@ -2119,6 +2236,10 @@ async function probeCapabilities() {
     probe("notification.subtitle"),
     probe("notification.group"),
     probe("notification.silent"),
+    probe("notification.level"),
+    probe("panel.flashFrame"),
+    probe("panel.setVisibleOnAllWorkspaces"),
+    probe("shell.haptic"),
     probe("render.widget.chart"),
     probe("inbox.boxes"),
     probe("inbox.message"),
@@ -2145,6 +2266,10 @@ async function probeCapabilities() {
   caps.notifSubtitle = nsub;
   caps.notifGroup = ngrp;
   caps.notifSilent = nsil;
+  caps.notifLevel = nlev;
+  caps.panelFlashFrame = pff;
+  caps.panelAllWorkspaces = paw;
+  caps.shellHaptic = sh;
   caps.widgetChart = wc;
   caps.inboxBoxes = ib;
   caps.inboxMessage = im;
@@ -2226,6 +2351,7 @@ function handleNotificationClick(tag) {
       void loadInboxDetail(hit);
     }
   }
+  clearPanelAttention();
   try { $metrix?.panel?.open?.(); } catch {}
   $metrix.invalidate();
 }
@@ -2237,9 +2363,58 @@ function sendNotification(title, body, tag, options = {}) {
     if (options && options.subtitle && caps.notifSubtitle !== false) opts.subtitle = String(options.subtitle);
     if (options && options.group && caps.notifGroup !== false) opts.group = String(options.group);
     if (options && options.silent && caps.notifSilent !== false) opts.silent = true;
+    if (options && options.level && caps.notifLevel) opts.level = String(options.level);
     const n = new Notification(title, opts);
     if (n) n.onclick = () => handleNotificationClick(tag);
   } catch {}
+}
+
+function triggerHaptic(style = "generic") {
+  if (runtimePhase === "preflight" || !caps.shellHaptic || typeof $metrix?.system !== "function") return;
+  Promise.resolve($metrix.system("shell.haptic", { style })).catch(() => {});
+}
+
+function toggleServerStar(id) {
+  const sid = String(id);
+  if (watchlist.has(sid)) watchlist.delete(sid);
+  else watchlist.add(sid);
+  persistWatch();
+  triggerHaptic("alignment");
+  $metrix.invalidate();
+}
+
+async function maybeFlashPanelAttention() {
+  if (runtimePhase === "preflight" || !caps.panelFlashFrame || typeof $metrix?.panel?.flashFrame !== "function") {
+    return;
+  }
+  try {
+    if (typeof $metrix.panel.state !== "function") return;
+    const st = await $metrix.panel.state();
+    if (!st || !st.open || (st.mode !== "window" && st.mode !== "fullscreen")) return;
+    await $metrix.panel.flashFrame(true);
+    panelAttentionActive = true;
+  } catch {}
+}
+
+function clearPanelAttention() {
+  if (!panelAttentionActive || typeof $metrix?.panel?.flashFrame !== "function") {
+    panelAttentionActive = false;
+    return;
+  }
+  panelAttentionActive = false;
+  Promise.resolve($metrix.panel.flashFrame(false)).catch(() => {});
+}
+
+function syncAllWorkspaces(wanted) {
+  const next = Boolean(wanted);
+  if (runtimePhase === "preflight" || !caps.panelAllWorkspaces || typeof $metrix?.panel?.setVisibleOnAllWorkspaces !== "function") {
+    return null;
+  }
+  if (syncedAllWorkspaces === next) return null;
+  syncedAllWorkspaces = next;
+  return Promise.resolve($metrix.panel.setVisibleOnAllWorkspaces(next)).catch(() => {
+    if (syncedAllWorkspaces === next) syncedAllWorkspaces = null;
+  });
 }
 
 function openDashboardSettings(section) {
@@ -2273,6 +2448,7 @@ async function copyText(text, key = "") {
       }, 1500);
       $metrix.invalidate();
     }
+    triggerHaptic("generic");
     try { $metrix.toast(T().copied); } catch {}
   } catch {}
 }
@@ -2384,6 +2560,7 @@ function syncInputs(env) {
   serverViewPref = ["auto", "cards", "table"].includes(sv) ? sv : "auto";
   const pw = String(inputs.panelWidth || "medium");
   panelWidthPref = ["small", "medium", "large"].includes(pw) ? pw : "medium";
+  windowAllWorkspaces = inputs.windowAllWorkspaces === true || inputs.windowAllWorkspaces === "true";
   const wm = String(inputs.widgetMode || "overview");
   widgetMode = ["overview", "server", "traffic", "attention"].includes(wm) ? wm : "overview";
   widgetServer = String(inputs.widgetServer || "").trim();
@@ -2612,9 +2789,15 @@ async function refreshServices() {
             t.trafficAlertTitle,
             `${c.serverName} · ${c.cycle} · ${c.pct.toFixed(1)}%`,
             tag,
-            { subtitle: `${c.serverName} · ${c.cycle}`, group: "nezha-traffic", silent: !isCritical }
+            {
+              subtitle: `${c.serverName} · ${c.cycle}`,
+              group: "nezha-traffic",
+              silent: !isCritical,
+              level: resolveNotificationLevel("traffic", { critical: isCritical }),
+            }
           );
           triggerNotchActivity(tag, 300000, true, isCritical ? 8000 : 0);
+          if (isCritical) void maybeFlashPanelAttention();
         } else if (traffic.crossed.length > 1) {
           const hasCritical = traffic.crossed.some(c => c.level >= 2);
           const names = traffic.crossed.map(c => `${c.serverName} (${c.pct.toFixed(0)}%)`);
@@ -2622,9 +2805,15 @@ async function refreshServices() {
             t.trafficAlertTitle,
             buildBatchNotificationSummary(names, locale),
             "nezha-traffic-batch",
-            { subtitle: t.trafficBatchSub(traffic.crossed.length), group: "nezha-traffic", silent: !hasCritical }
+            {
+              subtitle: t.trafficBatchSub(traffic.crossed.length),
+              group: "nezha-traffic",
+              silent: !hasCritical,
+              level: resolveNotificationLevel("traffic", { critical: hasCritical }),
+            }
           );
           triggerNotchActivity(`nezha-traffic-batch-${now}`, 300000, true, hasCritical ? 8000 : 0);
+          if (hasCritical) void maybeFlashPanelAttention();
         }
         if (pace.triggered.length === 1) {
           const c = pace.triggered[0];
@@ -2633,7 +2822,12 @@ async function refreshServices() {
             t.trafficPaceTitle,
             t.trafficPaceBody(c.serverName, c.cycle, Math.round(c.pace.projectedPct)),
             tag,
-            { subtitle: `${c.serverName} · ${c.cycle}`, group: "nezha-traffic", silent: true }
+            {
+              subtitle: `${c.serverName} · ${c.cycle}`,
+              group: "nezha-traffic",
+              silent: true,
+              level: resolveNotificationLevel("pace"),
+            }
           );
         } else if (pace.triggered.length > 1) {
           const names = pace.triggered.map(c => `${c.serverName} (~${Math.round(c.pace.projectedPct)}%)`);
@@ -2641,7 +2835,12 @@ async function refreshServices() {
             t.trafficPaceTitle,
             buildBatchNotificationSummary(names, locale),
             "nezha-traffic-batch",
-            { subtitle: t.trafficBatchSub(pace.triggered.length), group: "nezha-traffic", silent: true }
+            {
+              subtitle: t.trafficBatchSub(pace.triggered.length),
+              group: "nezha-traffic",
+              silent: true,
+              level: resolveNotificationLevel("pace"),
+            }
           );
         }
       }
@@ -2775,23 +2974,37 @@ async function refreshInbox(changedIds = null) {
         const parsed = arrivedParsed[0];
         const tag = `nezha-inbox-${parsed.key}`;
         const isInfo = parsed.severity === "info";
+        const isCritical = parsed.severity === "critical";
         sendNotification(
           parsed.serverName ? `${T().inboxAlertTitle} · ${parsed.serverName}` : T().inboxAlertTitle,
           `${parsed.title}${parsed.body ? `\n${parsed.body.slice(0, 140)}` : ""}`,
           tag,
-          { subtitle: parsed.serverName || (parsed.source === "email" ? "Email" : "Webhook"), group: "nezha-inbox", silent: isInfo }
+          {
+            subtitle: parsed.serverName || (parsed.source === "email" ? "Email" : "Webhook"),
+            group: "nezha-inbox",
+            silent: isInfo,
+            level: resolveNotificationLevel("inbox", { critical: isCritical, info: isInfo }),
+          }
         );
         triggerNotchActivity(tag, 20000, false, isInfo ? 0 : 8000);
+        if (isCritical) void maybeFlashPanelAttention();
       } else if (arrivedParsed.length > 1) {
         const allInfo = arrivedParsed.every(a => a.severity === "info");
+        const hasCritical = arrivedParsed.some(a => a.severity === "critical");
         const names = arrivedParsed.map(a => (a.serverName ? `${a.serverName}: ${a.title}` : a.title));
         sendNotification(
           T().inboxAlertTitle,
           buildBatchNotificationSummary(names, locale),
           "nezha-inbox-batch",
-          { subtitle: T().inboxBatchSub(arrivedParsed.length), group: "nezha-inbox", silent: allInfo }
+          {
+            subtitle: T().inboxBatchSub(arrivedParsed.length),
+            group: "nezha-inbox",
+            silent: allInfo,
+            level: resolveNotificationLevel("inbox", { critical: hasCritical, info: allInfo }),
+          }
         );
         triggerNotchActivity(`nezha-inbox-batch-${Date.now()}`, 20000, false, allInfo ? 0 : 8000);
+        if (hasCritical) void maybeFlashPanelAttention();
       }
     }
     collected.sort((a, b) => (b.receivedAt - a.receivedAt) || (b.seq - a.seq));
@@ -2842,6 +3055,7 @@ async function deleteInboxMessage(alert) {
     inboxBodies.delete(alert.key);
     if (expandedInboxKey === alert.key) expandedInboxKey = null;
     if (pendingInboxDelete && pendingInboxDelete.key === alert.key) pendingInboxDelete = null;
+    triggerHaptic("levelChange");
     $metrix.invalidate();
   } catch {}
 }
@@ -2918,17 +3132,27 @@ function maybeNotify() {
       const s = servers.get(id);
       const name = (s && s.name) || id;
       const tag = `nezha-off-${id}`;
-      sendNotification(t.offlineAlertTitle, t.offlineAlertBody(name), tag, { subtitle: name, group: "nezha-offline" });
+      sendNotification(t.offlineAlertTitle, t.offlineAlertBody(name), tag, {
+        subtitle: name,
+        group: "nezha-offline",
+        level: resolveNotificationLevel("offline"),
+      });
       triggerNotchActivity(tag, 300000, true, 8000);
+      void maybeFlashPanelAttention();
     } else if (wentOffline.length > 1) {
       const names = wentOffline.map(id => (servers.get(id) && servers.get(id).name) || id);
       sendNotification(
         t.offlineAlertTitle,
         buildBatchNotificationSummary(names, locale),
         "nezha-off-batch",
-        { subtitle: t.offlineCount(wentOffline.length), group: "nezha-offline" }
+        {
+          subtitle: t.offlineCount(wentOffline.length),
+          group: "nezha-offline",
+          level: resolveNotificationLevel("offline"),
+        }
       );
       triggerNotchActivity(`nezha-off-batch-${now}`, 300000, true, 8000);
+      void maybeFlashPanelAttention();
     }
   }
   prevOnline = nextOnline;
@@ -2946,8 +3170,13 @@ function maybeNotify() {
       const svc = serviceRows.find(x => String(x.id) === id);
       const name = (svc && svc.name) || id;
       const tag = `nezha-probe-${id}`;
-      sendNotification(t.probeAlertTitle, t.probeAlertBody(name), tag, { subtitle: name, group: "nezha-probe" });
+      sendNotification(t.probeAlertTitle, t.probeAlertBody(name), tag, {
+        subtitle: name,
+        group: "nezha-probe",
+        level: resolveNotificationLevel("probe"),
+      });
       triggerNotchActivity(tag, 300000, true, 8000);
+      void maybeFlashPanelAttention();
     } else if (newlyFailing.length > 1) {
       const names = newlyFailing.map(id => {
         const svc = serviceRows.find(x => String(x.id) === id);
@@ -2957,9 +3186,14 @@ function maybeNotify() {
         t.probeAlertTitle,
         buildBatchNotificationSummary(names, locale),
         "nezha-probe-batch",
-        { subtitle: t.probeBatchSub(newlyFailing.length), group: "nezha-probe" }
+        {
+          subtitle: t.probeBatchSub(newlyFailing.length),
+          group: "nezha-probe",
+          level: resolveNotificationLevel("probe"),
+        }
       );
       triggerNotchActivity(`nezha-probe-batch-${now}`, 300000, true, 8000);
+      void maybeFlashPanelAttention();
     }
   }
   prevFailing = nextFail;
@@ -3497,6 +3731,31 @@ function miniBarMetric(label, pctVal, online, normalHex) {
   );
 }
 
+function serverContextMenu(s) {
+  const t = T();
+  const id = String(s.id);
+  return buildServerContextMenu({
+    caps,
+    t,
+    starred: watchlist.has(id),
+    baseURL,
+    actions: {
+      onInspect: () => {
+        selectedServerId = id;
+        void loadMetrics(id);
+        $metrix.invalidate();
+      },
+      onToggleStar: () => toggleServerStar(id),
+      onCopy: () => { void copyText(formatServerSummaryText(s), `detail-${id}`); },
+      onOpenWeb: () => {
+        if (baseURL) {
+          try { $metrix.openURL(baseURL); } catch {}
+        }
+      },
+    },
+  });
+}
+
 function serverCard(s, isSelected = false) {
   const t = T();
   const compact = isCompactFlyout();
@@ -3515,6 +3774,7 @@ function serverCard(s, isSelected = false) {
     {
       key: `srv-${id}`,
       tw: `gap-1.5 py-2 ${compact ? "px-2" : "px-2.5"} rounded-xl bg-background border ${borderCls} grow basis-0 min-w-0 cursor-pointer hover:bg-surfaceHover pressed:bg-surfacePressed`,
+      contextMenu: serverContextMenu(s),
       onClick: () => {
         selectedServerId = id;
         void loadMetrics(id);
@@ -3531,9 +3791,7 @@ function serverCard(s, isSelected = false) {
         tw: "w-5 h-5 items-center justify-center rounded-[5px] shrink-0 cursor-pointer hover:bg-surfacePressed",
         onClick: e => {
           if (e && e.stopPropagation) e.stopPropagation();
-          if (starred) watchlist.delete(id); else watchlist.add(id);
-          persistWatch();
-          $metrix.invalidate();
+          toggleServerStar(id);
         },
       },
         h("Icon", { svg: starred ? ICONS.starFilled : ICONS.star, tw: `size-[11px] ${starred ? "text-[#f59e0b]" : "text-textMuted"}` })
@@ -3594,6 +3852,7 @@ function serverTable(list, selectedId, compact = false) {
     rows.push(h("Row", {
       key: `srv-${id}`,
       tw: `items-center gap-2 px-3 h-[34px] w-full cursor-pointer hover:bg-surfaceHover pressed:bg-surfacePressed ${selected ? "bg-[#3b82f614]" : ""}`,
+      contextMenu: serverContextMenu(s),
       onClick: () => {
         selectedServerId = id;
         void loadMetrics(id);
@@ -3608,9 +3867,7 @@ function serverTable(list, selectedId, compact = false) {
           tw: "size-[16px] items-center justify-center rounded-[4px] shrink-0 cursor-pointer hover:bg-surfacePressed",
           onClick: e => {
             if (e && e.stopPropagation) e.stopPropagation();
-            if (starred) watchlist.delete(id); else watchlist.add(id);
-            persistWatch();
-            $metrix.invalidate();
+            toggleServerStar(id);
           },
         },
           h("Icon", { svg: starred ? ICONS.starFilled : ICONS.star, tw: `size-[10px] ${starred ? "text-[#f59e0b]" : "text-textMuted"}` })
@@ -3660,18 +3917,23 @@ function inboxDeleteDialog() {
   const t = T();
   const pending = pendingInboxDelete;
   const label = pending ? [pending.serverName, pending.title].filter(Boolean).join(" · ") : "";
-  // Destructive action first so Cancel (last) remains the default Enter button.
+  const useDestructiveObj = supportsDestructiveDialogButton($metrix?.appVersion);
+  // On 0.5.4+, Cancel stays first and Delete uses destructive styling; on older hosts, Delete comes first so Cancel remains default Enter.
+  const buttons = pending
+    ? (useDestructiveObj ? [t.cancel, { label: t.deleteBtn, destructive: true }] : [t.deleteBtn, t.cancel])
+    : [];
+  const deleteIndex = useDestructiveObj ? 1 : 0;
   return h("AlertDialog", {
     key: "inbox-delete-confirm",
     open: Boolean(pending),
     title: pending ? t.deleteInboxTitle : "",
     message: pending ? t.deleteInboxMsg(label) : "",
-    buttons: pending ? [t.deleteBtn, t.cancel] : [],
+    buttons,
     onAction: index => {
       const target = pendingInboxDelete;
       pendingInboxDelete = null;
       $metrix.invalidate();
-      if (index === 0 && target) void deleteInboxMessage(target);
+      if (index === deleteIndex && target) void deleteInboxMessage(target);
     },
     onDismiss: () => {
       if (!pendingInboxDelete) return;
@@ -3950,11 +4212,7 @@ function serverDetailBody(s) {
       svg: starred ? ICONS.starFilled : ICONS.star,
       tooltip: starred ? t.unstarServer : t.starServer,
       active: starred,
-      onClick: () => {
-        if (starred) watchlist.delete(id); else watchlist.add(id);
-        persistWatch();
-        $metrix.invalidate();
-      },
+      onClick: () => toggleServerStar(id),
     }),
     iconActionBtn({
       key: `detail-copy-${id}`,
@@ -4693,7 +4951,11 @@ function widgetTransfer(summary, fontSize = 10) {
   });
 }
 
-function overviewWidget(family) {
+function widgetStaleNode(stale, fontSize = 10) {
+  return stale ? WTX(stale.text, { key: "widget-stale-notice", fontSize, color: "warning", maxLines: 1 }) : null;
+}
+
+function overviewWidget(family, stale = null) {
   const t = T();
   const summary = summarizeScoped(Array.from(servers.values()));
   const attention = buildAttention({ servers: Array.from(servers.values()), services: serviceRows, alertRules, cycleTransfers }).items;
@@ -4710,6 +4972,7 @@ function overviewWidget(family) {
         h("Spacer")
       ),
       windows ? null : h("Spacer"),
+      widgetStaleNode(stale, 9.5),
       widgetRates(summary)
     );
   }
@@ -4728,7 +4991,8 @@ function overviewWidget(family) {
       stats,
       h("Row", { key: "widget-overview-footer", gap: 8, alignItems: "center" },
         widgetTransfer(summary, 10),
-        h("Spacer")
+        h("Spacer"),
+        widgetStaleNode(stale, 10)
       )
     );
   }
@@ -4766,7 +5030,8 @@ function overviewWidget(family) {
       WTX(server.name || server.id, { fontSize: 11, maxLines: 1 }),
       h("Spacer"),
       WTX(`${Number(server.state?.cpu || 0).toFixed(0)}%`, { fontSize: 11, fontWeight: 600, color: widgetMetricColor(server.state?.cpu) })
-    )) : WTX(t.noOnlineNodes, { fontSize: 11, color: "secondary" })
+    )) : WTX(t.noOnlineNodes, { fontSize: 11, color: "secondary" }),
+    widgetStaleNode(stale, 10)
   );
 }
 
@@ -4797,7 +5062,7 @@ function widgetChartSeries(points, color, divisor = 1) {
   return { color, points: (points || []).slice(-120).map(point => ({ y: Number(((Number(point.value) || 0) / divisor).toFixed(2)) })) };
 }
 
-function serverWidget(family) {
+function serverWidget(family, stale = null) {
   const t = T();
   const resolved = resolveWidgetServer(servers, widgetServer || selectedServerId || "");
   if (resolved.status !== "ok") {
@@ -4817,7 +5082,8 @@ function serverWidget(family) {
     return h("Column", { gap: 8 }, heading, h("Spacer"),
       widgetStat(`${Number(state.cpu || 0).toFixed(0)}%`, "CPU", widgetMetricColor(state.cpu), 28),
       widgetRates(summary),
-      h("Spacer"), widgetCompactResources(server)
+      h("Spacer"), widgetCompactResources(server),
+      widgetStaleNode(stale, 9.5)
     );
   }
   const activePeriod = resolveDetailPeriod(detailPeriod, !!apiToken);
@@ -4855,22 +5121,25 @@ function serverWidget(family) {
     h("Row", { gap: 10 },
       widgetTransfer(summary, 10),
       h("Spacer"),
-      WTX(`Load ${Number(state.load_1 || 0).toFixed(2)}`, { fontSize: 10, color: "secondary" })
+      family === "medium" && stale
+        ? widgetStaleNode(stale, 10)
+        : WTX(`Load ${Number(state.load_1 || 0).toFixed(2)}`, { fontSize: 10, color: "secondary" })
     ),
     chartCells.length
       ? h("Grid", { key: "widget-server-charts", columns: 2, gap: 8 }, ...chartCells)
       : family === "large"
         ? WTX(cache.loading ? t.loadingMetrics : t.noHistory, { fontSize: 11, color: "secondary", textAlign: "center" })
-        : null
+        : null,
+    family === "large" ? widgetStaleNode(stale, 10) : null
   );
 }
 
-function trafficWidget(family) {
+function trafficWidget(family, stale = null) {
   const t = T();
-  const limit = family === "small" ? 1 : family === "medium" ? 2 : 6;
+  const limit = family === "small" ? 1 : family === "medium" ? 2 : (stale ? 5 : 6);
   const items = cycleTransfers.slice(0, limit);
   if (!items.length) return widgetMessage(t.widgetTrafficTitle, t.widgetTrafficEmpty);
-  return h("Column", { gap: 10 }, widgetHeader(t.tabTraffic, `${cycleTransfers.length}`),
+  return h("Column", { gap: stale && family === "medium" ? 6 : 10 }, widgetHeader(t.tabTraffic, `${cycleTransfers.length}`),
     items.map(item => h("Column", { key: `widget-traffic-${item.id}`, gap: 4 },
       h("Row", { gap: 6 },
         WTX(item.serverName, { fontSize: 11, fontWeight: 600, maxLines: 1 }),
@@ -4879,13 +5148,14 @@ function trafficWidget(family) {
       ),
       widgetProgress(item.pct, item.pct >= 95 ? "error" : item.pct >= 80 ? "warning" : "accent"),
       WTX(`${item.cycle} · ${t.remaining} ${formatBytes(item.remaining, 1, true)}`, { fontSize: 10, color: "secondary", maxLines: 1 })
-    ))
+    )),
+    widgetStaleNode(stale, family === "small" ? 9.5 : 10)
   );
 }
 
-function attentionWidget(family) {
+function attentionWidget(family, stale = null) {
   const t = T();
-  const limit = family === "small" ? 1 : family === "medium" ? 2 : 6;
+  const limit = family === "small" ? 1 : family === "medium" ? 2 : (stale ? 5 : 6);
   const items = buildAttention({ servers: Array.from(servers.values()), services: serviceRows, alertRules, cycleTransfers }).items;
   if (!items.length) return widgetMessage(t.widgetAttentionTitle, t.widgetAttentionEmpty);
   return h("Column", { gap: 10 }, widgetHeader(t.liveAttention, `${items.length}`),
@@ -4895,7 +5165,8 @@ function attentionWidget(family) {
         WTX(item.title, { fontSize: 11, fontWeight: 600, maxLines: 1 })
       ),
       WTX(item.meta || item.kind, { fontSize: 10, color: "secondary", maxLines: 1 })
-    ))
+    )),
+    widgetStaleNode(stale, family === "small" ? 9.5 : 10)
   );
 }
 
@@ -4903,10 +5174,11 @@ function widgetSummary(family) {
   const t = T();
   if (!baseURL) return widgetMessage("Nezha", t.widgetSetup);
   if (!loadedAt) return widgetMessage("Nezha", error || t.widgetLoading);
-  if (widgetMode === "server") return serverWidget(family);
-  if (widgetMode === "traffic") return trafficWidget(family);
-  if (widgetMode === "attention") return attentionWidget(family);
-  return overviewWidget(family);
+  const stale = formatStaleNotice({ loadedAt, error, nowMs: Date.now(), refreshSec, locale });
+  if (widgetMode === "server") return serverWidget(family, stale);
+  if (widgetMode === "traffic") return trafficWidget(family, stale);
+  if (widgetMode === "attention") return attentionWidget(family, stale);
+  return overviewWidget(family, stale);
 }
 
 function widgetTrees(demand) {
@@ -4918,17 +5190,18 @@ function widgetTrees(demand) {
   };
 }
 
-function notchKpiCard(key, label, value, hexColor, sparkKey, valueHex = "#ffffff") {
+function notchKpiCard(key, label, value, hexColor, sparkKey, valueColor = "text") {
   const pts = buildSparkPoints(fleetHistory, sparkKey, 36);
   const reducedMotion = prefersReducedMotion();
-  const cardBorderCls = prefersHighContrast() ? "border-[#ffffff40]" : "border-[#ffffff16]";
+  const cardBorderCls = prefersHighContrast() ? "border-text/30" : "border-border";
+  const valueCls = valueColor === "text" ? "text-text" : `text-[${valueColor}]`;
   return h("Column", {
     key,
     tw: `grow basis-0 min-w-0 rounded-[10px] border ${cardBorderCls} px-2.5 py-2 gap-1`,
-    linearGradient: { from: `${hexColor}1a`, to: "#ffffff08", angle: 180 },
+    linearGradient: { from: `${hexColor}1a`, to: "surface", angle: 180 },
   },
-    TX(label, { tw: "text-[10px] font-medium text-[#ffffff80] truncate" }),
-    TX(value, { tw: `text-[14px] font-bold tabular-nums leading-tight truncate text-[${valueHex}]` }),
+    TX(label, { tw: "text-[10px] font-medium text-textMuted truncate" }),
+    TX(value, { tw: `text-[14px] font-bold tabular-nums leading-tight truncate ${valueCls}` }),
     pts.length > 1
       ? h("Chart", {
           type: "area",
@@ -4943,13 +5216,13 @@ function notchKpiCard(key, label, value, hexColor, sparkKey, valueHex = "#ffffff
           strokeWidth: 1.5,
           series: [{ name: sparkKey, color: hexColor, points: pts }],
         })
-      : h("Box", { tw: "w-full h-[2px] mt-2 bg-[#ffffff14] rounded-full" })
+      : h("Box", { tw: "w-full h-[2px] mt-2 bg-surfaceHover rounded-full" })
   );
 }
 
 function buildNotchTrailing(metric, summary) {
   if (!loadedAt) {
-    return TX("…", { fontSize: 11, fontWeight: 600, fontFeatures: "tnum", textColor: "#ffffff" });
+    return TX("…", { fontSize: 11, fontWeight: 600, fontFeatures: "tnum", textColor: "text" });
   }
   const hasOffline = summary.offline > 0;
   if (metric === "stacked_rate") {
@@ -4965,8 +5238,8 @@ function buildNotchTrailing(metric, summary) {
     );
   }
   const singleColor = hasOffline
-    ? PAL.red
-    : (metric === "down" ? "#38bdf8" : metric === "up" ? "#34d399" : "#ffffff");
+    ? "danger"
+    : (metric === "down" ? "#38bdf8" : metric === "up" ? "#34d399" : "text");
   return TX(formatCompactNotchValue(metric, summary), {
     fontSize: 11,
     fontWeight: 600,
@@ -5019,8 +5292,9 @@ function notchTree(demand) {
     const statusText = summary.offline
       ? `${summary.online}/${summary.total} · ${t.offlineCount(summary.offline)}`
       : `${summary.online}/${summary.total} · ${t.allOnline}`;
-    const notchDivider = () => h("Box", { tw: `w-full h-px ${prefersHighContrast() ? "bg-[#ffffff38]" : "bg-[#ffffff12]"} shrink-0` });
-    const cpuValueHex = summary.avgCpu >= 90 ? PAL.red : summary.avgCpu >= 80 ? PAL.amber : "#ffffff";
+    const notchDivider = () => h("Box", { tw: `w-full h-px ${prefersHighContrast() ? "bg-text/30" : "bg-border"} shrink-0` });
+    const cpuValueColor = summary.avgCpu >= 90 ? PAL.red : summary.avgCpu >= 80 ? PAL.amber : "text";
+    const stale = formatStaleNotice({ loadedAt, error, nowMs: Date.now(), refreshSec, locale });
 
     const listRows = alertEntries.length
       ? alertEntries.flatMap((al, idx) => [
@@ -5028,7 +5302,7 @@ function notchTree(demand) {
           h("ButtonBase", {
             key: `na-${al.key}`,
             label: al.title,
-            tw: "items-center justify-start gap-2 px-2.5 py-2 cursor-pointer hover:bg-[#ffffff12] w-full",
+            tw: "items-center justify-start gap-2 px-2.5 py-2 cursor-pointer hover:bg-surfaceHover w-full",
             onClick: () => {
               if (al.serverId) handleNotificationClick(`nezha-off-${al.serverId}`);
               else if (al.serviceId) handleNotificationClick(`nezha-probe-${al.serviceId}`);
@@ -5036,37 +5310,37 @@ function notchTree(demand) {
             },
           },
             statusDot(al.color, 6),
-            TX(al.title, { tw: "text-[11.5px] font-semibold text-[#ffffff] truncate grow min-w-0" }),
-            TX(al.meta || "", { tw: "text-[10px] text-[#ffffff80] truncate shrink-0" })
+            TX(al.title, { tw: "text-[11.5px] font-semibold text-text truncate grow min-w-0" }),
+            TX(al.meta || "", { tw: "text-[10px] text-textMuted truncate shrink-0" })
           ),
         ])
       : (hotNodes.length
           ? hotNodes.flatMap((s, idx) => {
               const cpuVal = Number(s.state?.cpu || 0);
               const memVal = pct(s.state?.mem_used, s.host?.mem_total);
-              const nodeCpuHex = cpuVal >= 90 ? PAL.red : cpuVal >= 80 ? PAL.amber : "#ffffff";
+              const nodeCpuTw = cpuVal >= 90 ? `text-[${PAL.red}]` : cpuVal >= 80 ? `text-[${PAL.amber}]` : "text-text";
               return [
                 idx > 0 ? notchDivider() : null,
                 h("ButtonBase", {
                   key: `nh-${s.id}`,
                   label: s.name || String(s.id),
-                  tw: "items-center justify-start gap-2 px-2.5 py-1.5 cursor-pointer hover:bg-[#ffffff12] w-full",
+                  tw: "items-center justify-start gap-2 px-2.5 py-1.5 cursor-pointer hover:bg-surfaceHover w-full",
                   onClick: () => handleNotificationClick(`nezha-off-${s.id}`),
                 },
                   statusDot(PAL.emerald, 6),
-                  TX(s.name || String(s.id), { tw: "text-[11.5px] font-medium text-[#ffffff] truncate grow min-w-0" }),
-                  TX(`CPU ${cpuVal.toFixed(0)}%`, { tw: `text-[10.5px] font-semibold tabular-nums w-[52px] text-right shrink-0 text-[${nodeCpuHex}]` }),
-                  TX(`MEM ${memVal.toFixed(0)}%`, { tw: "text-[10px] tabular-nums text-[#ffffff73] w-[54px] text-right shrink-0" }),
-                  TX(`↓${formatShortRate(s.state?.net_in_speed)}`, { tw: "text-[10px] tabular-nums text-[#ffffff73] w-[48px] text-right shrink-0" })
+                  TX(s.name || String(s.id), { tw: "text-[11.5px] font-medium text-text truncate grow min-w-0" }),
+                  TX(`CPU ${cpuVal.toFixed(0)}%`, { tw: `text-[10.5px] font-semibold tabular-nums w-[52px] text-right shrink-0 ${nodeCpuTw}` }),
+                  TX(`MEM ${memVal.toFixed(0)}%`, { tw: "text-[10px] tabular-nums text-textMuted w-[54px] text-right shrink-0" }),
+                  TX(`↓${formatShortRate(s.state?.net_in_speed)}`, { tw: "text-[10px] tabular-nums text-textMuted w-[48px] text-right shrink-0" })
                 ),
               ];
             })
-          : [h("Row", { tw: "px-2.5 py-2 w-full" }, TX(t.noOnlineNodes, { tw: "text-[10.5px] text-[#ffffff73]" }))]);
+          : [h("Row", { tw: "px-2.5 py-2 w-full" }, TX(t.noOnlineNodes, { tw: "text-[10.5px] text-textMuted" }))]);
 
-    view.expanded = h("Column", { width: 420, tw: "gap-2.5" },
+    view.expanded = h("Themed", { theme: "dark", width: 420, tw: "bg-transparent gap-2.5 text-text" },
       h("Row", { tw: "items-center gap-2 w-full" },
         siteName && siteName.toLowerCase() !== "nezha"
-          ? TX(siteName, { tw: "text-[12.5px] font-semibold text-[#ffffff] truncate" })
+          ? TX(siteName, { tw: "text-[12.5px] font-semibold text-text truncate" })
           : null,
         h("Row", {
           tw: `items-center gap-1.5 px-2 py-0.5 rounded-full shrink-0 ${summary.offline ? "bg-[#f59e0b22]" : "bg-[#10b98122]"}`,
@@ -5076,18 +5350,18 @@ function notchTree(demand) {
         ),
         h("Spacer"),
         TX(`${t.transfer} ↓${formatBytes(summary.transferDown, 1, true)} ↑${formatBytes(summary.transferUp, 1, true)}`, {
-          tw: "text-[10px] tabular-nums text-[#ffffff73] shrink-0",
+          tw: "text-[10px] tabular-nums text-textMuted shrink-0",
         }),
         h("ButtonBase", {
           key: "notch-refresh",
           label: t.refresh,
           ...(!baseURL ? { disabled: true } : { onClick: launchRefresh }),
           tooltip: t.refresh,
-          tw: `w-6 h-6 rounded-[6px] items-center justify-center shrink-0 ${!baseURL ? "opacity-40" : "cursor-pointer hover:bg-[#ffffff16]"}`,
+          tw: `w-6 h-6 rounded-[6px] items-center justify-center shrink-0 ${!baseURL ? "opacity-40" : "cursor-pointer hover:bg-surfaceHover"}`,
         },
           h("Icon", {
             svg: ICONS.refresh,
-            tw: "size-[13px] text-[#ffffff8c]",
+            tw: "size-[13px] text-textMuted",
             ...(inflight && !prefersReducedMotion() ? {
               keyframes: {
                 duration: 900,
@@ -5099,22 +5373,29 @@ function notchTree(demand) {
           })
         )
       ),
+      stale ? h("Row", {
+        key: "notch-stale-banner",
+        tw: "items-center gap-1.5 px-2 py-1 rounded-[7px] bg-[#f59e0b1a] w-full",
+      },
+        statusDot(PAL.amber, 5),
+        TX(stale.text, { tw: "text-[10px] font-medium text-warning tabular-nums truncate grow min-w-0" })
+      ) : null,
       h("Row", { tw: "items-stretch gap-2 w-full" },
         notchKpiCard("nk-down", t.downRate, `↓${formatRate(summary.netDown, true)}`, PAL.sky, "down"),
         notchKpiCard("nk-up", t.upRate, `↑${formatRate(summary.netUp, true)}`, PAL.emerald, "up"),
-        notchKpiCard("nk-cpu", t.avgCpu, `${summary.avgCpu.toFixed(0)}%`, barHex(summary.avgCpu, PAL.blue), "cpu", cpuValueHex)
+        notchKpiCard("nk-cpu", t.avgCpu, `${summary.avgCpu.toFixed(0)}%`, barHex(summary.avgCpu, PAL.blue), "cpu", cpuValueColor)
       ),
       h("Column", { tw: "gap-1.5 w-full" },
         h("Row", { tw: "items-center w-full px-0.5" },
           TX(alertEntries.length ? t.notchAlerts : t.topNodes, {
-            tw: `text-[10px] font-semibold ${alertEntries.length ? "text-[#fbbf24]" : "text-[#ffffff73]"}`,
+            tw: `text-[10px] font-semibold ${alertEntries.length ? "text-[#fbbf24]" : "text-textMuted"}`,
           }),
           h("Spacer"),
           TX(t.attentionCount(attn.length + unread), {
-            tw: `text-[10px] tabular-nums ${attn.length + unread > 0 ? "text-[#fbbf24]" : "text-[#ffffff59]"}`,
+            tw: `text-[10px] tabular-nums ${attn.length + unread > 0 ? "text-[#fbbf24]" : "text-textMuted"}`,
           })
         ),
-        h("Column", { tw: `w-full rounded-[10px] bg-[#ffffff0a] border ${prefersHighContrast() ? "border-[#ffffff40]" : "border-[#ffffff14]"} overflow-hidden` },
+        h("Column", { tw: `w-full rounded-[10px] bg-surface/40 border ${prefersHighContrast() ? "border-text/30" : "border-border"} overflow-hidden` },
           ...listRows
         )
       )
@@ -5319,6 +5600,8 @@ function closedPanelSignature(env) {
     prefersReducedMotion() ? 1 : 0,
     prefersHighContrast() ? 1 : 0,
     caps.settingsOpen ? 1 : 0,
+    capsProbed ? 1 : 0,
+    caps.trayMenuId ? 1 : 0,
     forceAuthHint ? 1 : 0,
     error ? 1 : 0,
     pendingInboxDelete ? pendingInboxDelete.key : "",
@@ -5338,6 +5621,8 @@ export default {
     }
     const scPending = isPreflight ? null : syncQuickShortcut(quickShortcutInput);
     if (scPending) await scPending;
+    const wsPending = isPreflight ? null : syncAllWorkspaces(windowAllWorkspaces);
+    if (wsPending) await wsPending;
     const isResume = Boolean(env && env.reason === "resume");
     if (isResume) {
       recoverAfterWake();
@@ -5373,11 +5658,23 @@ export default {
       return;
     }
     if (name === "lifecycle" && payload && payload.type === "expand") {
+      clearPanelAttention();
       if (baseURL && !inflight && Date.now() - loadedAt > 15000) launchRefresh();
       else $metrix.invalidate();
       return;
     }
+    if (name === "panel" && payload && typeof payload === "object") {
+      if (payload.open) {
+        clearPanelAttention();
+        if ((payload.mode === "window" || payload.mode === "fullscreen") && runtimePhase !== "preflight") {
+          void syncAllWorkspaces(windowAllWorkspaces);
+        }
+      }
+      return;
+    }
     if (name === "lifecycle" && payload && payload.type === "stop") {
+      clearPanelAttention();
+      syncedAllWorkspaces = null;
       teardownMediaListeners();
       if (menuOpenTimer) {
         clearTimeout(menuOpenTimer);

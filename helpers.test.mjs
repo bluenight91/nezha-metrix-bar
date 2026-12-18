@@ -10,8 +10,11 @@ import {
   scopedServers,
   summarizeScoped,
   formatRate,
+  formatTrayRate,
   pickRateScale,
   formatBytes,
+  formatClockTime,
+  formatStaleNotice,
   mergeServiceRows,
   maskServiceTarget,
   buildAttention,
@@ -62,6 +65,9 @@ import {
   shouldHideTrayWhenHealthy,
   buildTrayMenu,
   supportsMulticolorWidgetLogo,
+  supportsDestructiveDialogButton,
+  resolveNotificationLevel,
+  buildServerContextMenu,
   shouldPollInbox,
 } from "./helpers.mjs";
 
@@ -563,8 +569,10 @@ test("buildTrayContent builds valid height-22 rich trees and returns null for te
   const cpuSparkNoIcon = buildTrayContent({ format: "cpu_spark", summary, history, canIcon: true, showIcon: false, brandSvg: "<svg/>" });
   assert.equal(cpuSparkNoIcon.children.some(c => c.type === "Icon"), false);
   assert.ok(cpuSparkNoIcon.props.width < cpuSpark.props.width);
-  assert.equal(trayTitle("rate_spark", summary), "21/21 · ↑512K/s ↓1.00M/s");
+  assert.equal(trayTitle("rate_spark", summary), "21/21 · ↑512K/s ↓1.0M/s");
   assert.equal(trayTitle("cpu_spark", summary), "21/21 · 22%");
+  assert.equal(cpuSpark.children[1].children[0].props.textAlign, "end");
+  assert.equal(stacked.children[1].children[0].children[2].props.textAlign, "end");
 });
 
 test("resolvePanelWidth maps small/medium/large presets and falls back to medium", () => {
@@ -1044,4 +1052,86 @@ test("shouldPollInbox reduces background polling when unbound or within fallback
   assert.equal(shouldPollInbox({ hasInboxCap: true, isPlus: true, lastInboxRefresh: 1000, hasBoundBoxes: true, nowMs: 121000 }), false);
   assert.equal(shouldPollInbox({ hasInboxCap: true, isPlus: true, lastInboxRefresh: 1000, hasBoundBoxes: true, nowMs: 601000 }), true);
   assert.equal(shouldPollInbox({ hasInboxCap: true, isPlus: true, force: true, lastInboxRefresh: 1000, hasBoundBoxes: false, nowMs: 2000 }), true);
+});
+
+test("formatTrayRate clamps quiet floors to 0K/s and pads widths steadily", () => {
+  const samples = [0, 50, 100, 1024, 15 * 1024, 512 * 1024, 1000 * 1024, 1024 * 1024, 1.5 * 1024 ** 3];
+  assert.equal(formatTrayRate(0), "\u2007\u20070K/s");
+  assert.equal(formatTrayRate(99), "\u2007\u20070K/s");
+  assert.equal(formatTrayRate(100), "0.1K/s");
+  assert.equal(formatTrayRate(1024), "1.0K/s");
+  assert.equal(formatTrayRate(15 * 1024), "\u200715K/s");
+  assert.equal(formatTrayRate(512 * 1024), "512K/s");
+  assert.equal(formatTrayRate(1000 * 1024), "1.0M/s");
+  assert.equal(formatTrayRate(1024 * 1024), "1.0M/s");
+  assert.equal(formatTrayRate(1.5 * 1024 ** 3), "1.5G/s");
+  assert.equal(trayTitle("online_both", { online: 2, total: 2, netUp: 0, netDown: 12 * 1024 }), "2/2 · ↑\u2007\u20070K/s ↓\u200712K/s");
+  assert.ok(samples.every(v => !formatTrayRate(v).includes("B/s") && formatTrayRate(v).length === 6));
+});
+
+test("supportsDestructiveDialogButton requires Metrix.Bar 0.5.4+", () => {
+  assert.equal(supportsDestructiveDialogButton("0.5.3"), false);
+  assert.equal(supportsDestructiveDialogButton("0.3.0"), false);
+  assert.equal(supportsDestructiveDialogButton(""), false);
+  assert.equal(supportsDestructiveDialogButton("0.5.4"), true);
+  assert.equal(supportsDestructiveDialogButton("0.5.5"), true);
+  assert.equal(supportsDestructiveDialogButton("v0.5.4-beta.1"), true);
+});
+
+test("resolveNotificationLevel assigns timeSensitive, active, and passive by alert kind", () => {
+  assert.equal(resolveNotificationLevel("offline"), "timeSensitive");
+  assert.equal(resolveNotificationLevel("probe"), "timeSensitive");
+  assert.equal(resolveNotificationLevel("traffic", { critical: true }), "timeSensitive");
+  assert.equal(resolveNotificationLevel("traffic", { critical: false }), "passive");
+  assert.equal(resolveNotificationLevel("pace"), "passive");
+  assert.equal(resolveNotificationLevel("inbox", { critical: true }), "timeSensitive");
+  assert.equal(resolveNotificationLevel("inbox", { info: true }), "passive");
+  assert.equal(resolveNotificationLevel("inbox"), "active");
+});
+
+test("formatStaleNotice reports failed and overdue snapshots without hiding fresh state", () => {
+  const loadedAt = new Date("2026-12-18T10:15:00+08:00").getTime();
+  const expectedClock = formatClockTime(loadedAt);
+  assert.equal(formatStaleNotice({ loadedAt: 0, error: "boom", nowMs: loadedAt + 1000 }), null);
+  assert.equal(formatStaleNotice({ loadedAt, error: "", nowMs: loadedAt + 10_000, refreshSec: 5 }), null);
+  assert.deepEqual(
+    formatStaleNotice({ loadedAt, error: "Request timeout", nowMs: loadedAt + 5000, locale: "zh" }),
+    { failed: true, text: `未更新 · 上次 ${expectedClock}` }
+  );
+  assert.deepEqual(
+    formatStaleNotice({ loadedAt, error: "Request timeout", nowMs: loadedAt + 5000, locale: "en" }),
+    { failed: true, text: `Not updated · last ${expectedClock}` }
+  );
+  assert.deepEqual(
+    formatStaleNotice({ loadedAt, error: "", nowMs: loadedAt + 185_000, refreshSec: 5, locale: "zh" }),
+    { failed: false, text: `数据较旧 · ${expectedClock}` }
+  );
+  assert.deepEqual(
+    formatStaleNotice({ loadedAt, error: "", nowMs: loadedAt + 185_000, refreshSec: 5, locale: "en" }),
+    { failed: false, text: `As of ${expectedClock}` }
+  );
+});
+
+test("buildServerContextMenu respects tray menu caps and baseURL", () => {
+  const full = buildServerContextMenu({
+    caps: { trayMenuId: true, trayMenuIcon: true },
+    t: { viewDetail: "查看详情", unstarServer: "取消关注", copySummary: "复制摘要", openNezha: "打开哪吒" },
+    starred: true,
+    baseURL: "https://mon.example.com",
+  });
+  assert.equal(full.length, 5);
+  assert.deepEqual(full.map(i => i.id || "sep"), ["srv-detail", "srv-star", "srv-copy", "sep", "srv-open"]);
+  assert.equal(full[1].checked, true);
+  assert.equal(full[1].label, "取消关注");
+  assert.equal(full[0].icon, "lucide:info");
+
+  const legacyNoUrl = buildServerContextMenu({
+    caps: {},
+    starred: false,
+    baseURL: "",
+  });
+  assert.equal(legacyNoUrl.length, 3);
+  assert.equal(legacyNoUrl[0].id, undefined);
+  assert.equal(legacyNoUrl[0].icon, undefined);
+  assert.equal(legacyNoUrl[1].checked, false);
 });
