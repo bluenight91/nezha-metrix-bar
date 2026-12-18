@@ -2,6 +2,21 @@
 
 本项目记录重要版本变化。版本号遵循语义化版本。
 
+## 2.4.0 - 2026-12-18
+
+### Added
+
+- **通知优先级分级（`notification.level`，Metrix.Bar 0.5.3+）**：通过 `$metrix.caniuse("notification.level")` 探测后自动分级发送桌面通知——服务器离线、探针故障、周期流量 ≥ 95% 与严重 Inbox 告警设为 `timeSensitive`（支持透传系统专注模式），80% 流量预警、速率预测预警与恢复类 Info Inbox 设为 `passive`，普通 Warning Inbox 设为 `active`。
+- **独立窗口全桌面空间可见与严重告警闪烁提醒（Metrix.Bar 0.5.2+）**：新增 `windowAllWorkspaces` 配置开关（默认关闭），开启后通过 `$metrix.panel.setVisibleOnAllWorkspaces` 让独立窗口 / 独立 App 在所有虚拟桌面 / Spaces 中保持可见；当独立窗口处于打开状态并遇到严重告警时，自动调用 `$metrix.panel.flashFrame(true)` 在 Dock / 任务栏闪烁提醒，并在窗口获焦或展开时清除。
+- **服务器卡片/表格右键菜单与 macOS 触感反馈（Metrix.Bar 0.5.3+）**：为服务器卡片与紧凑表格行补充原生 `contextMenu`（查看详情、加入/取消关注、复制摘要、打开哪吒面板），并在星标切换（`alignment`）、复制摘要（`generic`）与确认删除 Inbox 告警（`levelChange`）后通过 `shell.haptic` 触发轻触感反馈（`preflight` 预检阶段自动跳过）。
+- **桌面小组件与刘海屏陈旧数据提示（Metrix.Bar 0.5.4+ 风格对齐）**：在已有快照后遇到刷新失败或数据过期时，桌面小组件（small/medium/large）与展开态刘海屏会保留最新读数并显示「未更新 · 上次 HH:mm」或「数据较旧 · HH:mm」提示。
+
+### Changed
+
+- **菜单栏纯文本网速进一步防抖（参考 Metrix.Bar 0.5.4 `vitals.bar`）**：新增 `formatTrayRate`，在纯文本托盘模式（`online_total` / `total` / `online_both`）采用最低 `K/s` 单位（`< 100 B/s` 归零）与等宽数字空格 `\u2007` 左补齐固定 6 字符宽，配合 `tray.monospacedTitle` 与 `tray.content` 数值 `textAlign: "end"`，消除 `B/s ↔ K/s` 单位跳变和字符数浮动引起的菜单栏宽度抖动。
+- **Plus 收件箱删除按钮危险态语义（Metrix.Bar 0.5.4+）**：在 0.5.4+ 宿主上将 `AlertDialog` 按钮升级为 `[取消, { label: "删除", destructive: true }]` 呈现原生红色危险确认样式；旧版宿主保持 `[删除, 取消]` 顺序以确保默认回车聚焦「取消」。
+- **刘海屏深色语义色对齐**：将 `notch` 展开卡片与紧凑指示中的硬编码 `#ffffff` 色值收敛为 `Themed({ theme: "dark" })` 搭配 `text` / `textMuted` / `border` / `surface` / `surfaceHover` 语义 token，并对齐高对比度边框。
+
 ## 2.3.1 - 2026-12-14
 
 ### Added

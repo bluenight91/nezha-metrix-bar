@@ -36,6 +36,10 @@ function loadDashboard({
   const notifications = [];
   const invalidations = [];
   const panelOpens = [];
+  const panelFlashes = [];
+  const workspaceSyncs = [];
+  const systemCalls = [];
+  const openedURLs = [];
   const notchStates = [];
   const toasts = [];
   const copied = [];
@@ -63,13 +67,16 @@ function loadDashboard({
     secret(name) { return secrets[name] || ""; },
     schedule() {},
     invalidate() { invalidations.push(Date.now()); },
-    openURL() {},
+    openURL(url) { openedURLs.push(String(url)); },
     toast(msg) { toasts.push(String(msg)); },
     subscription() { return typeof subscription === "function" ? subscription() : subscription; },
     async registerShortcut(accel) { registeredShortcuts.push(String(accel)); },
     async unregisterShortcut(accel) { unregisteredShortcuts.push(String(accel)); },
+    async system(cmd, args) { systemCalls.push({ cmd, args }); return null; },
     panel: {
       async open() { panelOpens.push(Date.now()); return { open: true }; },
+      async flashFrame(flag) { panelFlashes.push(Boolean(flag)); },
+      async setVisibleOnAllWorkspaces(flag) { workspaceSyncs.push(Boolean(flag)); },
       ...(panelStateFn ? { async state() { return panelStateFn(); } } : {}),
     },
     notch: {
@@ -124,7 +131,7 @@ function loadDashboard({
     $metrix: metrixHost,
   });
   vm.runInContext(code, context);
-  return { dashboard: context.dashboard, sockets, notifications, invalidations, panelOpens, notchStates, toasts, copied, registeredShortcuts, unregisteredShortcuts, storage, context };
+  return { dashboard: context.dashboard, sockets, notifications, invalidations, panelOpens, panelFlashes, workspaceSyncs, systemCalls, openedURLs, notchStates, toasts, copied, registeredShortcuts, unregisteredShortcuts, storage, context };
 }
 
 test("changing Dashboard URL closes the old WebSocket before connecting", async () => {
@@ -2047,8 +2054,9 @@ test("bar source declares keep-alive, immersive window, shortcut api, monitoring
   assert.match(raw, /<bar\b[\s\S]*?\bwindow-style="immersive"/);
   assert.doesNotMatch(raw, /<bar\b[\s\S]*?\bwindow-style="standard"/);
   assert.match(raw, /<bar\b[\s\S]*?\bcategory="monitoring"/);
-  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.3\.1"/);
+  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.4\.0"/);
   assert.match(raw, /<input\s+name="hideTrayWhenHealthy"\s+type="bool"/);
+  assert.match(raw, /<input\s+name="windowAllWorkspaces"\s+type="bool"/);
   assert.match(raw, /<input\s+name="quickShortcut"\s+type="shortcut"/);
   assert.match(raw, /<script\s+apis="[^"]*\bshortcut\b[^"]*">/);
   assert.doesNotMatch(raw, /<script\s+apis="[^"]*\bshare\b[^"]*">/);
@@ -2312,7 +2320,7 @@ test("0.4.6 Reduce Motion and Increase Contrast adapt animations, borders, and c
   assert.equal(findNode(a11yOut.panel, n => n.type === "Chart").props.appear, false);
   assert.equal(findNode(a11yOut.notch.expanded, n => n.type === "Chart").props.appear, false);
   assert.ok(findNode(a11yOut.panel, n => n.props?.key === "ov-online").props.tw.includes("border-[#00000042]"));
-  assert.ok(JSON.stringify(a11yOut.notch.expanded).includes("border-[#ffffff40]"));
+  assert.ok(JSON.stringify(a11yOut.notch.expanded).includes("border-text/30"));
 
   findNode(a11yOut.panel, n => n.props?.key === "main-tab-alerts").props.onClick();
   const attnTileReduced = findNode(dashboard.render(env).panel, n => n.props?.key === "al-attn");
@@ -2697,4 +2705,346 @@ test("env.phase === 'preflight' fetches data for preview without opening WebSock
   await dashboard.scheduled({ phase: "preflight", inputs });
   assert.equal(notifications.length, 0);
   assert.equal(notchStates.length, 0);
+});
+
+test("0.5.3+ notification.level assigns timeSensitive, active, and passive levels when supported", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  let serverOnline = true;
+  let probeDown = false;
+  let trafficUsed = 300;
+  let messages = [{ inbox_id: "b1", seq: 1, source: "webhook", received_at: 1760000000, subject: "init" }];
+  const bodies = {
+    1: JSON.stringify({ title: "init", content: "ok" }),
+    2: JSON.stringify({ title: "服务器离线告警", server: { name: "hk-1" }, content: "offline" }),
+    3: JSON.stringify({ title: "节点恢复 online", server: { name: "hk-1" }, content: "recovered" }),
+    4: JSON.stringify({ title: "CPU 偏高", server: { name: "hk-1" }, content: "notice" }),
+  };
+
+  const fromIso = new Date(1760000000000 - 10 * 86_400_000).toISOString();
+  const toIso = new Date(1760000000000 + 20 * 86_400_000).toISOString();
+
+  const { dashboard, notifications } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: {
+      "notification.level": true,
+      "notification.silent": true,
+      "notification.group": true,
+      "inbox.boxes": true,
+      "inbox.message": true,
+    },
+    inboxMock: {
+      async boxes() { return [{ id: "b1", name: "Nezha", address: "wh@metrix", paused: false, message_count: messages.length }]; },
+      async list() { return messages; },
+      async read(_id, seq) { return new TextEncoder().encode(bodies[seq] || ""); },
+    },
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        return response([{
+          id: 1,
+          name: "alpha",
+          last_active: serverOnline ? new Date(Date.now()).toISOString() : "2000-01-01T00:00:00Z",
+          state: { cpu: 15 },
+          host: { mem_total: 1000 },
+        }]);
+      }
+      if (p === "/api/v1/service/list") return response([{ id: 9, name: "hk-tcp", type: 3 }]);
+      if (p === "/api/v1/service") {
+        return response({
+          services: { "9": { current_up: probeDown ? 0 : 3, current_down: probeDown ? 3 : 0, delay: [] } },
+          cycle_transfer_stats: {
+            "1": { name: "monthly", from: fromIso, to: toIso, max: 1000, server_name: { "1": "alpha" }, transfer: { "1": trafficUsed } },
+          },
+        });
+      }
+      return response(basicPayload(p));
+    },
+  });
+
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+  assert.equal(notifications.length, 0);
+
+  // Offline + probe failing + 55% pace warning (since ~33.3% elapsed -> projected ~165%)
+  serverOnline = false;
+  probeDown = true;
+  trafficUsed = 550;
+  t.mock.timers.tick(15_000);
+  await dashboard.scheduled(env);
+  const offNotif = notifications.find(n => n.options.tag === "nezha-off-1");
+  const probeNotif = notifications.find(n => n.options.tag === "nezha-probe-9");
+  const paceNotif = notifications.find(n => n.options.tag === "nezha-traffic-1:1-pace");
+  assert.equal(offNotif.options.level, "timeSensitive");
+  assert.equal(probeNotif.options.level, "timeSensitive");
+  assert.equal(paceNotif.options.level, "passive");
+  assert.equal(paceNotif.options.silent, true);
+
+  // 82% warning traffic vs 96% critical traffic
+  trafficUsed = 820;
+  t.mock.timers.tick(15_000);
+  await dashboard.scheduled(env);
+  assert.equal(notifications.find(n => n.options.tag === "nezha-traffic-1:1-1").options.level, "passive");
+
+  trafficUsed = 960;
+  t.mock.timers.tick(15_000);
+  await dashboard.scheduled(env);
+  assert.equal(notifications.find(n => n.options.tag === "nezha-traffic-1:1-2").options.level, "timeSensitive");
+
+  // Inbox critical, info, and warning severities
+  for (const [seq, expectedLevel] of [[2, "timeSensitive"], [3, "passive"], [4, "active"]]) {
+    messages = [{ inbox_id: "b1", seq, source: "webhook", received_at: 1760000000 + seq }, ...messages];
+    await dashboard.event("inboxchange", { inboxIds: ["b1"] });
+    const n = notifications.find(item => item.options.tag === `nezha-inbox-b1:${seq}`);
+    assert.equal(n.options.level, expectedLevel);
+  }
+
+  // Legacy host without notification.level omits level
+  let legacyOnline = true;
+  const { dashboard: legacyDash, notifications: legacyNotifs } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "notification.silent": true },
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        return response([{ id: 1, name: "alpha", last_active: legacyOnline ? new Date(Date.now()).toISOString() : "2000-01-01T00:00:00Z", state: {}, host: {} }]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+  await legacyDash.scheduled(env);
+  legacyOnline = false;
+  t.mock.timers.tick(5000);
+  await legacyDash.scheduled(env);
+  assert.equal(legacyNotifs.length, 1);
+  assert.equal(legacyNotifs[0].options.level, undefined);
+});
+
+test("0.5.4+ Inbox delete AlertDialog marks Delete destructive and triggers levelChange haptic", async () => {
+  const removed = [];
+  const { dashboard, systemCalls } = loadDashboard({
+    appVersion: "0.5.4",
+    secrets: { apiToken: "test-token" },
+    capabilities: { "inbox.boxes": true, "inbox.message": true, "inbox.remove": true, "shell.haptic": true },
+    storage: { "nezha.tab": "alerts" },
+    inboxMock: {
+      async boxes() { return [{ id: "box1", name: "Nezha", address: "wh@metrix", paused: false, message_count: 1 }]; },
+      async list() { return [{ seq: 7, inbox_id: "box1", source: "webhook", received_at: 1760000050, size: 92, subject: "", sender: "nezha" }]; },
+      async read() { return Buffer.from(JSON.stringify({ title: "Disk Full", server: { name: "edge-7" }, content: "98%" }), "utf8"); },
+      async remove(id, seq) { removed.push([id, seq]); },
+    },
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+
+  findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-box1:7").children[0].props.onClick();
+  findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-del-box1:7").props.onClick();
+
+  const dialog = findNode(dashboard.render(env).panel, n => n.type === "AlertDialog" && n.props?.key === "inbox-delete-confirm");
+  assert.equal(dialog.props.open, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(dialog.props.buttons)), ["取消", { label: "删除", destructive: true }]);
+
+  // Index 0 is Cancel
+  dialog.props.onAction(0);
+  for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  assert.deepEqual(removed, []);
+
+  // Reopen and click index 1 (Delete)
+  findNode(dashboard.render(env).panel, n => n.props?.key === "inbox-del-box1:7").props.onClick();
+  findNode(dashboard.render(env).panel, n => n.type === "AlertDialog" && n.props?.key === "inbox-delete-confirm").props.onAction(1);
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(removed, [["box1", 7]]);
+  assert.ok(systemCalls.some(c => c.cmd === "shell.haptic" && c.args?.style === "levelChange"));
+});
+
+test("widgets and dark-themed notch surface stale update notices without hardcoded white colors", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  let failServer = false;
+  const { dashboard } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "render.notch": true },
+    outputsFn: () => ({ tray: true, panel: false, notch: "expanded", widget: { known: true, families: ["small", "medium", "large"] } }),
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (failServer && p === "/api/v1/server") {
+        return { ok: false, status: 500, async text() { return JSON.stringify({ error: "upstream down" }); } };
+      }
+      return response(widgetPayload(p));
+    },
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+
+  const freshView = dashboard.render(env);
+  assert.equal(freshView.notch.expanded.type, "Themed");
+  assert.equal(freshView.notch.expanded.props.theme, "dark");
+  assert.ok(String(freshView.notch.expanded.props.tw || "").includes("bg-transparent"));
+  assert.equal(findNode(freshView.notch.expanded, n => n.props?.key === "notch-stale-banner"), null);
+  assert.ok(!JSON.stringify(freshView.notch).includes("#ffffff"));
+  for (const family of ["small", "medium", "large"]) {
+    assert.equal(findNode(freshView.widget[family], n => n.props?.key === "widget-stale-notice"), null);
+  }
+
+  // Simulate overdue (>180s) without error -> shows overdue notice
+  t.mock.timers.tick(185_000);
+  const overdueView = dashboard.render(env);
+  assert.ok(findNode(overdueView.notch.expanded, n => n.props?.key === "notch-stale-banner"));
+  assert.match(JSON.stringify(overdueView.widget.small), /数据较旧/);
+
+  // Trigger a failing refresh -> shows "未更新 · 上次 HH:mm" on widgets and notch while preserving data
+  failServer = true;
+  await dashboard.scheduled(env);
+  const failedView = dashboard.render(env);
+  assert.ok(!JSON.stringify(failedView.notch).includes("#ffffff"));
+  const notchStale = findNode(failedView.notch.expanded, n => n.props?.key === "notch-stale-banner");
+  assert.ok(notchStale);
+  assert.match(JSON.stringify(notchStale), /未更新 · 上次 \d{2}:\d{2}/);
+  for (const family of ["small", "medium", "large"]) {
+    const tree = failedView.widget[family];
+    assert.ok(!JSON.stringify(tree).includes('"tw"'));
+    const serialized = JSON.stringify(tree, (_k, v) => typeof v === "function" ? "function" : v);
+    assert.ok(!serialized.includes('"function"'));
+    const notice = findNode(tree, n => n.props?.key === "widget-stale-notice");
+    assert.ok(notice, `${family} widget should include stale notice`);
+    assert.match(notice.props.text, /未更新 · 上次 \d{2}:\d{2}/);
+  }
+
+  const failedServerView = dashboard.render({
+    inputs: { baseURL: "https://one.example.com", widgetMode: "server", widgetServer: "1" },
+  });
+  for (const family of ["small", "medium", "large"]) {
+    const notice = findNode(failedServerView.widget[family], n => n.props?.key === "widget-stale-notice");
+    assert.ok(notice, `server ${family} widget should include stale notice`);
+    assert.match(notice.props.text, /未更新 · 上次 \d{2}:\d{2}/);
+  }
+  const medBottomRow = findNode(
+    failedServerView.widget.medium,
+    n => n.type === "Row" && Array.isArray(n.children) && n.children.some(c => c?.props?.key === "widget-stale-notice")
+  );
+  assert.ok(medBottomRow, "medium server widget stale notice should sit inline in the bottom Row");
+  assert.equal(
+    failedServerView.widget.medium.children.some(c => c?.props?.key === "widget-stale-notice"),
+    false,
+    "medium server widget should not append stale notice as an extra Column row after Load"
+  );
+});
+
+test("independent window all-workspaces sync and critical flashFrame respect window mode, clear on focus, and skip preflight", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  let online = true;
+  let currentPanelState = { open: true, mode: "flyout" };
+
+  // Preflight must skip both workspace sync and flashFrame
+  const pre = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "panel.setVisibleOnAllWorkspaces": true, "panel.flashFrame": true },
+    panelStateFn: () => ({ open: true, mode: "window" }),
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        return response([{ id: 1, name: "alpha", last_active: online ? new Date(Date.now()).toISOString() : "2000-01-01T00:00:00Z", state: {}, host: {} }]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+  await pre.dashboard.scheduled({ phase: "preflight", inputs: { baseURL: "https://one.example.com", windowAllWorkspaces: true } });
+  online = false;
+  t.mock.timers.tick(5000);
+  await pre.dashboard.scheduled({ phase: "preflight", inputs: { baseURL: "https://one.example.com", windowAllWorkspaces: true } });
+  assert.deepEqual(pre.workspaceSyncs, []);
+  assert.deepEqual(pre.panelFlashes, []);
+
+  // Live mode
+  online = true;
+  const { dashboard, workspaceSyncs, panelFlashes } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "panel.setVisibleOnAllWorkspaces": true, "panel.flashFrame": true },
+    panelStateFn: () => currentPanelState,
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        return response([{ id: 1, name: "alpha", last_active: online ? new Date(Date.now()).toISOString() : "2000-01-01T00:00:00Z", state: {}, host: {} }]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+
+  await dashboard.scheduled({ inputs: { baseURL: "https://one.example.com", windowAllWorkspaces: true } });
+  assert.deepEqual(workspaceSyncs, [true]);
+
+  // Repeated tick with same value does not re-sync
+  t.mock.timers.tick(5000);
+  await dashboard.scheduled({ inputs: { baseURL: "https://one.example.com", windowAllWorkspaces: true } });
+  assert.deepEqual(workspaceSyncs, [true]);
+
+  // Toggling false syncs once
+  t.mock.timers.tick(5000);
+  await dashboard.scheduled({ inputs: { baseURL: "https://one.example.com", windowAllWorkspaces: false } });
+  assert.deepEqual(workspaceSyncs, [true, false]);
+
+  // Flyout does NOT flash on critical alert
+  online = false;
+  t.mock.timers.tick(5000);
+  await dashboard.scheduled({ inputs: { baseURL: "https://one.example.com", windowAllWorkspaces: false } });
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(panelFlashes, []);
+
+  // Window mode DOES flash on critical alert and clears when panel opens/expands
+  online = true;
+  t.mock.timers.tick(5000);
+  await dashboard.scheduled({ inputs: { baseURL: "https://one.example.com", windowAllWorkspaces: false } });
+  currentPanelState = { open: true, mode: "window" };
+  online = false;
+  t.mock.timers.tick(5000);
+  await dashboard.scheduled({ inputs: { baseURL: "https://one.example.com", windowAllWorkspaces: false } });
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(panelFlashes, [true]);
+
+  await dashboard.event("panel", { open: true, mode: "window" });
+  assert.deepEqual(panelFlashes, [true, false]);
+});
+
+test("server cards and table rows expose contextMenu actions and trigger shell.haptic outside preflight", async () => {
+  const { dashboard, systemCalls, copied, openedURLs, storage } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "render.tray.menu.id": true, "render.tray.menu.icon": true, "shell.haptic": true },
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+
+  // Card view contextMenu
+  const card = findNode(dashboard.render(env).panel, n => n.props?.key === "srv-1");
+  assert.ok(Array.isArray(card.props.contextMenu));
+  assert.deepEqual(JSON.parse(JSON.stringify(card.props.contextMenu.map(i => i.id || "sep"))), ["srv-detail", "srv-star", "srv-copy", "sep", "srv-open"]);
+
+  card.props.contextMenu.find(i => i.id === "srv-star").onClick();
+  assert.deepEqual(JSON.parse(storage.get("nezha.watchlist")), ["1"]);
+  assert.ok(systemCalls.some(c => c.cmd === "shell.haptic" && c.args?.style === "alignment"));
+
+  card.props.contextMenu.find(i => i.id === "srv-copy").onClick();
+  await new Promise(r => setImmediate(r));
+  assert.equal(copied.length, 1);
+  assert.ok(systemCalls.some(c => c.cmd === "shell.haptic" && c.args?.style === "generic"));
+
+  card.props.contextMenu.find(i => i.id === "srv-open").onClick();
+  assert.deepEqual(openedURLs, ["https://one.example.com"]);
+
+  // Table view contextMenu + inspect action
+  const tableRow = findNode(dashboard.render({ inputs: { baseURL: "https://one.example.com", serverView: "table" } }).panel, n => n.props?.key === "srv-1");
+  assert.ok(Array.isArray(tableRow.props.contextMenu));
+  assert.equal(tableRow.props.contextMenu.find(i => i.id === "srv-star").checked, true);
+  tableRow.props.contextMenu.find(i => i.id === "srv-detail").onClick();
+  assert.ok(findNode(dashboard.render(env).panel, n => n.props?.key === "detail-copy-1"));
+
+  // Preflight blocks haptics even if clicked in preview
+  const pre = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    capabilities: { "render.tray.menu.id": true, "shell.haptic": true },
+    fetchImpl: async url => response(basicPayload(new URL(url).pathname)),
+  });
+  await pre.dashboard.scheduled({ phase: "preflight", inputs: { baseURL: "https://one.example.com" } });
+  const preCard = findNode(pre.dashboard.render({ phase: "preflight", inputs: { baseURL: "https://one.example.com" } }).panel, n => n.props?.key === "srv-1");
+  preCard.props.contextMenu.find(i => i.id === "srv-star").onClick();
+  assert.deepEqual(pre.systemCalls, []);
 });

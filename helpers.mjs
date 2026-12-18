@@ -161,6 +161,20 @@ export function formatRate(bytesPerSec, compact = false) {
   return `${v.toFixed(digits)}${units[i]}`;
 }
 
+export function formatTrayRate(bytesPerSec) {
+  const abs = Math.abs(Number(bytesPerSec) || 0);
+  if (abs < 100) return `${"0".padStart(3, "\u2007")}K/s`;
+  const units = ["K/s", "M/s", "G/s", "T/s"];
+  let v = abs / 1024;
+  let i = 0;
+  while (v >= 999.5 && i < units.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  const num = v < 9.95 ? v.toFixed(1) : String(Math.round(v));
+  return `${num.padStart(3, "\u2007")}${units[i]}`;
+}
+
 export function pickRateScale(maxBytesPerSec) {
   const peak = Math.max(0, Number(maxBytesPerSec) || 0);
   if (peak >= 1024 ** 3) return { divisor: 1024 ** 3, unit: "GB/s" };
@@ -400,9 +414,9 @@ export function filterServers(list, query) {
 
 export function trayTitle(format, summary) {
   const on = `${summary.online}/${summary.total}`;
-  const total = formatRate(summary.netDown + summary.netUp, true);
-  const down = formatRate(summary.netDown, true);
-  const up = formatRate(summary.netUp, true);
+  const total = formatTrayRate(summary.netDown + summary.netUp);
+  const down = formatTrayRate(summary.netDown);
+  const up = formatTrayRate(summary.netUp);
   switch (format) {
     case "total":
       return total;
@@ -505,6 +519,35 @@ export function formatCycleRemaining(remainingMs, locale = "zh") {
   }
   const days = Math.max(1, Math.round(remainingMs / 86_400_000));
   return isZh ? `剩 ${days} 天` : `${days}d left`;
+}
+
+export function formatClockTime(ts) {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = n => String(n).padStart(2, "0");
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function formatStaleNotice({ loadedAt = 0, error = "", nowMs = Date.now(), refreshSec = 5, locale = "zh" } = {}) {
+  const ts = Number(loadedAt) || 0;
+  if (ts <= 0) return null;
+  const clock = formatClockTime(ts);
+  if (!clock) return null;
+  const isZh = locale !== "en";
+  if (error) {
+    return {
+      failed: true,
+      text: isZh ? `未更新 · 上次 ${clock}` : `Not updated · last ${clock}`,
+    };
+  }
+  const staleAfterMs = Math.max(180_000, (Number(refreshSec) || 5) * 6000);
+  if (nowMs - ts > staleAfterMs) {
+    return {
+      failed: false,
+      text: isZh ? `数据较旧 · ${clock}` : `As of ${clock}`,
+    };
+  }
+  return null;
 }
 
 export function formatDuration(seconds) {
@@ -858,7 +901,7 @@ export function buildTrayContent({ format, summary, history = [], canIcon = fals
     const labelBox = {
       type: "Row",
       props: { width: labelWidth, height: 22, alignItems: "center", justify: "end" },
-      children: [{ type: "Text", props: { text: label, fontSize: 12, fontWeight: 600 }, children: [] }],
+      children: [{ type: "Text", props: { text: label, fontSize: 12, fontWeight: 600, textAlign: "end" }, children: [] }],
     };
     const parts = [iconNode ? 14 : 0, labelWidth, chart ? 38 : 0].filter(Boolean);
     const width = parts.reduce((a, b) => a + b, 0) + Math.max(0, parts.length - 1) * gap + 2;
@@ -877,7 +920,7 @@ export function buildTrayContent({ format, summary, history = [], canIcon = fals
     children: [
       { type: "Text", props: { text: arrow, fontSize: 9.5, fontWeight: 500 }, children: [] },
       { type: "Spacer", props: {}, children: [] },
-      { type: "Text", props: { text: val, fontSize: 9.5, fontWeight: 500 }, children: [] },
+      { type: "Text", props: { text: val, fontSize: 9.5, fontWeight: 500, textAlign: "end" }, children: [] },
     ],
   });
   const stacked = {
@@ -1292,13 +1335,78 @@ export function buildTrayMenu({
   return menu;
 }
 
-export function supportsMulticolorWidgetLogo(appVersion) {
+export function isAppVersionAtLeast(appVersion, minMajor, minMinor, minPatch) {
   const m = String(appVersion || "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/);
   if (!m) return false;
   const major = Number(m[1]);
   const minor = Number(m[2]);
   const patch = Number(m[3]);
-  return major > 0 || minor > 4 || (minor === 4 && patch >= 3);
+  if (major !== minMajor) return major > minMajor;
+  if (minor !== minMinor) return minor > minMinor;
+  return patch >= minPatch;
+}
+
+export function supportsMulticolorWidgetLogo(appVersion) {
+  return isAppVersionAtLeast(appVersion, 0, 4, 3);
+}
+
+export function supportsDestructiveDialogButton(appVersion) {
+  return isAppVersionAtLeast(appVersion, 0, 5, 4);
+}
+
+export function resolveNotificationLevel(kind, { critical = false, info = false } = {}) {
+  if (kind === "offline" || kind === "probe") return "timeSensitive";
+  if (kind === "traffic") return critical ? "timeSensitive" : "passive";
+  if (kind === "pace") return "passive";
+  if (kind === "inbox") {
+    if (critical) return "timeSensitive";
+    if (info) return "passive";
+    return "active";
+  }
+  return critical ? "timeSensitive" : (info ? "passive" : "active");
+}
+
+export function buildServerContextMenu({ caps = {}, t = {}, starred = false, baseURL = "", actions = {} } = {}) {
+  const mk = raw => {
+    const out = { label: raw.label };
+    if (raw.onClick) out.onClick = raw.onClick;
+    if (raw.disabled) out.disabled = true;
+    if (raw.checked !== undefined) out.checked = Boolean(raw.checked);
+    if (caps.trayMenuId && raw.id) out.id = raw.id;
+    if (caps.trayMenuIcon && raw.icon) out.icon = raw.icon;
+    return out;
+  };
+  const items = [
+    mk({
+      id: "srv-detail",
+      label: t.viewDetail || "View Details",
+      icon: "lucide:info",
+      onClick: actions.onInspect,
+    }),
+    mk({
+      id: "srv-star",
+      label: starred ? (t.unstarServer || "Remove from Watchlist") : (t.starServer || "Add to Watchlist"),
+      icon: "lucide:star",
+      checked: Boolean(starred),
+      onClick: actions.onToggleStar,
+    }),
+    mk({
+      id: "srv-copy",
+      label: t.copySummary || "Copy Summary",
+      icon: "lucide:copy",
+      onClick: actions.onCopy,
+    }),
+  ];
+  if (baseURL) {
+    items.push({ separator: true });
+    items.push(mk({
+      id: "srv-open",
+      label: t.openNezha || "Open Nezha",
+      icon: "lucide:external-link",
+      onClick: actions.onOpenWeb,
+    }));
+  }
+  return items;
 }
 
 export function shouldPollInbox({
