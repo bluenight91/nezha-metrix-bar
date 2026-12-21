@@ -45,6 +45,7 @@ function loadDashboard({
   const copied = [];
   const registeredShortcuts = [];
   const unregisteredShortcuts = [];
+  const schedules = [];
   const storage = new Map(Object.entries(initialStorage));
   class MockWebSocket {
     constructor(url) {
@@ -65,7 +66,7 @@ function loadDashboard({
     ...(appVersion ? { appVersion } : {}),
     env: { locale },
     secret(name) { return secrets[name] || ""; },
-    schedule() {},
+    schedule(ms) { schedules.push(ms); },
     invalidate() { invalidations.push(Date.now()); },
     openURL(url) { openedURLs.push(String(url)); },
     toast(msg) { toasts.push(String(msg)); },
@@ -131,7 +132,7 @@ function loadDashboard({
     $metrix: metrixHost,
   });
   vm.runInContext(code, context);
-  return { dashboard: context.dashboard, sockets, notifications, invalidations, panelOpens, panelFlashes, workspaceSyncs, systemCalls, openedURLs, notchStates, toasts, copied, registeredShortcuts, unregisteredShortcuts, storage, context };
+  return { dashboard: context.dashboard, sockets, notifications, invalidations, panelOpens, panelFlashes, workspaceSyncs, systemCalls, openedURLs, notchStates, toasts, copied, registeredShortcuts, unregisteredShortcuts, schedules, storage, context };
 }
 
 test("changing Dashboard URL closes the old WebSocket before connecting", async () => {
@@ -987,7 +988,7 @@ test("notch renders compact/minimal/expanded on demand and raises activity on se
   assert.ok(view.notch.activity);
   assert.equal(view.notch.activity.id, "nezha-off-1");
   assert.ok(view.notch.expanded);
-  assert.deepEqual(Object.keys(view.widget), ["small", "medium", "large"]);
+  assert.deepEqual(Object.keys(view.widget), ["medium"]);
   assert.equal(notifications.length, 1);
   notifications[0].onclick();
   assert.equal(panelOpens.length, 1);
@@ -2054,7 +2055,7 @@ test("bar source declares keep-alive, immersive window, shortcut api, monitoring
   assert.match(raw, /<bar\b[\s\S]*?\bwindow-style="immersive"/);
   assert.doesNotMatch(raw, /<bar\b[\s\S]*?\bwindow-style="standard"/);
   assert.match(raw, /<bar\b[\s\S]*?\bcategory="monitoring"/);
-  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.4\.0"/);
+  assert.match(raw, /<bar\b[\s\S]*?\bversion="2\.4\.1"/);
   assert.match(raw, /<input\s+name="hideTrayWhenHealthy"\s+type="bool"/);
   assert.match(raw, /<input\s+name="windowAllWorkspaces"\s+type="bool"/);
   assert.match(raw, /<input\s+name="quickShortcut"\s+type="shortcut"/);
@@ -3047,4 +3048,224 @@ test("server cards and table rows expose contextMenu actions and trigger shell.h
   const preCard = findNode(pre.dashboard.render({ phase: "preflight", inputs: { baseURL: "https://one.example.com" } }).panel, n => n.props?.key === "srv-1");
   preCard.props.contextMenu.find(i => i.id === "srv-star").onClick();
   assert.deepEqual(pre.systemCalls, []);
+});
+
+test("widgetTrees filters families by demand.widgetFamilies and clears cache when empty", async () => {
+  let outputs = { tray: true, panel: false, widget: { known: true, families: ["small"] } };
+  let serverName = "node-a";
+  const { dashboard } = loadDashboard({
+    secrets: { apiToken: "test-token" },
+    outputsFn: () => outputs,
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        return response([{ id: 1, name: serverName, last_active: new Date().toISOString(), state: { cpu: 20, net_in_speed: 1024, net_out_speed: 512 }, host: { mem_total: 1000, disk_total: 1000 } }]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+  const env = { inputs: { baseURL: "https://one.example.com" } };
+  await dashboard.scheduled(env);
+
+  const smallOnly = dashboard.render(env).widget;
+  assert.deepEqual(Object.keys(smallOnly), ["small"]);
+
+  outputs = { tray: true, panel: false, widget: { known: true, families: ["small", "large"] } };
+  const smallLarge = dashboard.render(env).widget;
+  assert.deepEqual(Object.keys(smallLarge), ["small", "large"]);
+
+  outputs = { tray: true, panel: false, widget: { known: true, families: [] } };
+  assert.equal(dashboard.render(env).widget, undefined);
+
+  // Re-adding a family after empty clears the cache and rebuilds fresh data immediately
+  serverName = "node-b";
+  await dashboard.scheduled({ ...env, reason: "resume" });
+  outputs = { tray: true, panel: false, widget: { known: true, families: ["large"] } };
+  const largeFresh = dashboard.render(env).widget;
+  assert.deepEqual(Object.keys(largeFresh), ["large"]);
+  assert.ok(JSON.stringify(largeFresh.large).includes("node-b"));
+
+  outputs = { tray: true, panel: false, widget: { known: false, families: [] } };
+  assert.deepEqual(Object.keys(dashboard.render(env).widget), ["small", "medium", "large"]);
+});
+
+test("widgetTrees throttles 2s WS updates for 60s and bypasses on warmup, alerts, manual refresh, and server metrics load", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  let mockRate = 2048;
+  let mockCpu = 20;
+  let outputs = { tray: true, panel: true, widget: { known: true, families: ["small", "large"] } };
+  const { dashboard, sockets } = loadDashboard({
+    outputsFn: () => outputs,
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") {
+        return response([{
+          id: 1,
+          name: "alpha",
+          last_active: new Date(Date.now()).toISOString(),
+          state: { cpu: mockCpu, mem_used: 300, disk_used: 200, net_in_speed: mockRate, net_out_speed: 512 },
+          host: { mem_total: 1000, disk_total: 1000 },
+        }]);
+      }
+      return response(basicPayload(p));
+    },
+  });
+  const env = { inputs: { baseURL: "https://one.example.com", liveUpdates: true, refreshInterval: "2" } };
+  await dashboard.scheduled(env);
+  assert.equal(sockets.length, 1);
+  sockets[0].readyState = 1;
+  sockets[0].onopen();
+
+  // Frame 1 (1 sample in fleetHistory) has no overview chart yet
+  const frame1 = dashboard.render(env).widget;
+  assert.equal(findNode(frame1.large, n => n.type === "Chart"), null);
+
+  // Frame 2 (+2s WS push, 2 samples) immediately rebuilds so the chart appears
+  t.mock.timers.tick(2000);
+  sockets[0].onmessage({
+    data: JSON.stringify({
+      online: [1],
+      servers: [{ id: 1, name: "alpha", state: { cpu: 25, net_in_speed: 4096, net_out_speed: 1024 } }],
+    }),
+  });
+  const warmWidget = dashboard.render(env).widget;
+  const warmChart = findNode(warmWidget.large, n => n.type === "Chart");
+  assert.ok(warmChart, "overview large chart should appear as soon as 2 samples exist");
+  const warmChartJson = JSON.stringify(warmChart);
+
+  // Subsequent 2s WS updates within 60s reuse the exact cached widget object reference and chart points
+  for (let i = 2; i <= 29; i += 1) {
+    t.mock.timers.tick(2000);
+    sockets[0].onmessage({
+      data: JSON.stringify({
+        online: [1],
+        servers: [{ id: 1, name: "alpha", state: { cpu: 20 + i, net_in_speed: 4096 + i * 1024, net_out_speed: 1024 + i * 512 } }],
+      }),
+    });
+    const cached = dashboard.render(env).widget;
+    assert.strictEqual(cached, warmWidget, `tick +${i * 2}s should return cached widget ref`);
+    assert.equal(JSON.stringify(findNode(cached.large, n => n.type === "Chart")), warmChartJson);
+  }
+
+  // At +60s since warmWidget (total +62s), next WS update triggers a fresh rebuild
+  t.mock.timers.tick(4000);
+  sockets[0].onmessage({
+    data: JSON.stringify({
+      online: [1],
+      servers: [{ id: 1, name: "alpha", state: { cpu: 70, net_in_speed: 102400, net_out_speed: 20480 } }],
+    }),
+  });
+  const rebuiltWidget = dashboard.render(env).widget;
+  assert.notStrictEqual(rebuiltWidget, warmWidget);
+  assert.notEqual(JSON.stringify(findNode(rebuiltWidget.large, n => n.type === "Chart")), warmChartJson);
+
+  // Server going offline within the 60s window bypasses throttle immediately
+  t.mock.timers.tick(2000);
+  sockets[0].onmessage({
+    data: JSON.stringify({
+      online: [],
+      servers: [{ id: 1, name: "alpha", last_active: "2000-01-01T00:00:00Z", state: { cpu: 0, net_in_speed: 0, net_out_speed: 0 } }],
+    }),
+  });
+  const offlineWidget = dashboard.render(env).widget;
+  assert.notStrictEqual(offlineWidget, rebuiltWidget);
+  assert.ok(JSON.stringify(offlineWidget.small).includes("0/1"));
+
+  // Recover online, then trigger manual CmdOrCtrl+R refresh inside 60s window -> rebuilds after fetch resolves
+  t.mock.timers.tick(2000);
+  sockets[0].onmessage({
+    data: JSON.stringify({
+      online: [1],
+      servers: [{ id: 1, name: "alpha", last_active: new Date(Date.now()).toISOString(), state: { cpu: 15, net_in_speed: 1024, net_out_speed: 512 } }],
+    }),
+  });
+  const beforeManual = dashboard.render(env).widget;
+  mockRate = 5 * 1024 * 1024;
+  mockCpu = 88;
+  t.mock.timers.tick(2000);
+  dashboard.render(env).panel.props.shortcuts["CmdOrCtrl+R"]();
+  await new Promise(r => setImmediate(r));
+  const afterManual = dashboard.render(env).widget;
+  assert.notStrictEqual(afterManual, beforeManual);
+  assert.ok(JSON.stringify(afterManual.small).includes("5.0M/s"));
+
+  // Single-server mode rebuilds widget.large immediately when delayed metrics finish loading
+  let releaseMetrics;
+  const metricsGate = new Promise(resolve => { releaseMetrics = resolve; });
+  const serverDash = loadDashboard({
+    outputsFn: () => ({ tray: true, panel: false, widget: { known: true, families: ["large"] } }),
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p.endsWith("/metrics")) {
+        await metricsGate;
+        return response({ data_points: [{ ts: 1760000000, value: 42 }, { ts: 1760000060, value: 55 }] });
+      }
+      return response(widgetPayload(p));
+    },
+  });
+  const serverEnv = { inputs: { baseURL: "https://one.example.com", liveUpdates: false, widgetMode: "server", widgetServer: "1" } };
+  await serverDash.dashboard.scheduled(serverEnv);
+  await Promise.resolve();
+  const loadingWidget = serverDash.dashboard.render(serverEnv).widget;
+  assert.equal(findNode(loadingWidget.large, n => n.type === "Chart"), null);
+  releaseMetrics();
+  for (let i = 0; i < 12; i += 1) await Promise.resolve();
+  const loadedWidget = serverDash.dashboard.render(serverEnv).widget;
+  assert.notStrictEqual(loadedWidget, loadingWidget);
+  assert.ok(findNode(loadedWidget.large, n => n.type === "Chart"), "server widget.large should rebuild once metrics finish loading");
+});
+
+test("P1 backs off scheduled polling to 15s while WS is healthy and skips no-op invalidate calls", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1760000000000 });
+  const secrets = {};
+  let serverCalls = 0;
+  let serviceCalls = 0;
+  const { dashboard, sockets, schedules, invalidations } = loadDashboard({
+    secrets,
+    fetchImpl: async url => {
+      const p = new URL(url).pathname;
+      if (p === "/api/v1/server") serverCalls += 1;
+      if (p === "/api/v1/service" || p === "/api/v1/service/list") serviceCalls += 1;
+      return response(basicPayload(p));
+    },
+  });
+  const env = { inputs: { baseURL: "https://one.example.com", liveUpdates: true, refreshInterval: "2" } };
+  await dashboard.scheduled(env);
+  assert.equal(schedules.at(-1), 2000);
+  assert.equal(sockets.length, 1);
+
+  // Healthy WS backs off scheduled polling to 15s
+  sockets[0].readyState = 1;
+  sockets[0].onopen();
+  assert.equal(schedules.at(-1), 15000);
+
+  // A no-op scheduled tick 2s later does not hit REST or emit a redundant invalidate()
+  t.mock.timers.tick(2000);
+  const srvBefore = serverCalls;
+  const svcBefore = serviceCalls;
+  const invBefore = invalidations.length;
+  await dashboard.scheduled(env);
+  assert.equal(serverCalls, srvBefore);
+  assert.equal(serviceCalls, svcBefore);
+  assert.equal(invalidations.length, invBefore);
+
+  // WS close immediately restores 2s polling
+  sockets[0].onclose();
+  assert.equal(schedules.at(-1), 2000);
+
+  // Disabling liveUpdates or unlocking PAT keeps/restores 2s polling
+  sockets[1]?.close();
+  await dashboard.scheduled({ inputs: { ...env.inputs, liveUpdates: false } });
+  assert.equal(schedules.at(-1), 2000);
+
+  await dashboard.scheduled(env);
+  if (sockets.at(-1)) {
+    sockets.at(-1).readyState = 1;
+    sockets.at(-1).onopen();
+  }
+  assert.equal(schedules.at(-1), 15000);
+  secrets.apiToken = "nzp_pat_mode";
+  t.mock.timers.tick(2000);
+  await dashboard.scheduled(env);
+  assert.equal(schedules.at(-1), 2000);
 });

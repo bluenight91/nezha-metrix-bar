@@ -69,6 +69,9 @@ import {
   resolveNotificationLevel,
   buildServerContextMenu,
   shouldPollInbox,
+  resolveWidgetFamilies,
+  shouldRebuildWidgetCache,
+  computeScheduleDelayMs,
 } from "./helpers.mjs";
 
 test("normalizeBaseURL strips path and adds https", () => {
@@ -1134,4 +1137,33 @@ test("buildServerContextMenu respects tray menu caps and baseURL", () => {
   assert.equal(legacyNoUrl[0].id, undefined);
   assert.equal(legacyNoUrl[0].icon, undefined);
   assert.equal(legacyNoUrl[1].checked, false);
+});
+
+test("resolveWidgetFamilies prunes requested sizes and falls back when unknown", () => {
+  assert.deepEqual(resolveWidgetFamilies(null), ["small", "medium", "large"]);
+  assert.deepEqual(resolveWidgetFamilies({ widgetKnown: false, widgetFamilies: [] }), ["small", "medium", "large"]);
+  assert.deepEqual(resolveWidgetFamilies({ widgetKnown: true, widgetFamilies: [] }), []);
+  assert.deepEqual(resolveWidgetFamilies({ widgetKnown: true, widgetFamilies: ["medium"] }), ["medium"]);
+  assert.deepEqual(resolveWidgetFamilies({ widgetKnown: true, widgetFamilies: ["small", "large"] }), ["small", "large"]);
+});
+
+test("shouldRebuildWidgetCache respects throttle interval, signature, force, and clock rollback", () => {
+  const base = 1_760_000_000_000;
+  assert.equal(shouldRebuildWidgetCache({ hasCache: false, cachedAt: 0, cachedSig: "", nextSig: "a", nowMs: base }), true);
+  assert.equal(shouldRebuildWidgetCache({ hasCache: true, cachedAt: base, cachedSig: "a", nextSig: "a", nowMs: base + 59_999, throttleMs: 60_000 }), false);
+  assert.equal(shouldRebuildWidgetCache({ hasCache: true, cachedAt: base, cachedSig: "a", nextSig: "a", nowMs: base + 60_000, throttleMs: 60_000 }), true);
+  assert.equal(shouldRebuildWidgetCache({ hasCache: true, cachedAt: base, cachedSig: "a", nextSig: "b", nowMs: base + 2_000, throttleMs: 60_000 }), true);
+  assert.equal(shouldRebuildWidgetCache({ hasCache: true, cachedAt: base, cachedSig: "a", nextSig: "a", nowMs: base + 2_000, throttleMs: 60_000, force: true }), true);
+  assert.equal(shouldRebuildWidgetCache({ hasCache: true, cachedAt: base, cachedSig: "a", nextSig: "a", nowMs: base - 1_000, throttleMs: 60_000 }), true);
+  assert.equal(shouldRebuildWidgetCache({ hasCache: true, cachedAt: 0, cachedSig: "a", nextSig: "a", nowMs: base + 1_000, throttleMs: 60_000 }), true);
+});
+
+test("computeScheduleDelayMs backs off to 15s floor only when WS is healthy", () => {
+  assert.equal(computeScheduleDelayMs({ refreshSec: 2, wsHealthy: false }), 2000);
+  assert.equal(computeScheduleDelayMs({ refreshSec: 5, wsHealthy: false }), 5000);
+  assert.equal(computeScheduleDelayMs({ refreshSec: 1, wsHealthy: false }), 2000);
+  assert.equal(computeScheduleDelayMs({ refreshSec: 2, wsHealthy: true }), 15000);
+  assert.equal(computeScheduleDelayMs({ refreshSec: 5, wsHealthy: true }), 15000);
+  assert.equal(computeScheduleDelayMs({ refreshSec: 30, wsHealthy: true }), 30000);
+  assert.equal(computeScheduleDelayMs({ refreshSec: 60, wsHealthy: true }), 60000);
 });
