@@ -1423,3 +1423,29 @@ export function shouldPollInbox({
   if (!hasBoundBoxes) return false;
   return nowMs - lastInboxRefresh >= intervalMs;
 }
+
+export function resolveWidgetFamilies(demand) {
+  if (!demand || !demand.widgetKnown) return ["small", "medium", "large"];
+  return Array.isArray(demand.widgetFamilies) ? demand.widgetFamilies : [];
+}
+
+export function shouldRebuildWidgetCache({
+  hasCache = false,
+  cachedAt = 0,
+  cachedSig = "",
+  nextSig = "",
+  nowMs = Date.now(),
+  throttleMs = 60000,
+  force = false,
+} = {}) {
+  if (force || !hasCache) return true;
+  if (cachedSig !== nextSig) return true;
+  if (!Number.isFinite(cachedAt) || cachedAt <= 0) return true;
+  if (nowMs < cachedAt) return true;
+  return nowMs - cachedAt >= throttleMs;
+}
+
+export function computeScheduleDelayMs({ refreshSec = 5, wsHealthy = false } = {}) {
+  const baseMs = Math.max(2, Number(refreshSec) || 5) * 1000;
+  return wsHealthy ? Math.max(15000, baseMs) : baseMs;
+}

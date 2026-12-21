@@ -2,6 +2,17 @@
 
 本项目记录重要版本变化。版本号遵循语义化版本。
 
+## 2.4.1 - 2026-12-21
+
+### Fixed
+
+- **桌面小组件 60 秒节流与状态签名缓存（大幅降低 SSD 写入）**：为 `widgetTrees(demand)` 增加模块级 `cachedWidgetTrees` / `cachedWidgetAt` / `cachedWidgetSig` 缓存；常规 CPU、实时网速与 `fleetHistory` 滚动变化在 60 秒节流窗口内直接返回上次缓存对象引用（不省略 `out.widget`），确保 Metrix.Bar 宿主命中 SHA-256 `Widgets/images/<hash>.png` 文件缓存，避免每 2 秒重绘 PNG 及触发 128 张上限 LRU 淘汰。节点上下线、告警变化、配置/语言/尺寸切换、陈旧状态切换、冷启动首次出图（`fleetHistory` 1→2 点）、单机历史指标加载完成以及手动/唤醒强制刷新完成时仍立即穿透重建。
+- **桌面小组件按需构建尺寸**：新增 `resolveWidgetFamilies(demand)`，在 `demand.widgetKnown === true` 时仅构建宿主实际请求的 `small` / `medium` / `large` 尺寸（例如未放置 `large` 小组件时跳过含 `Chart` 的大尺寸树），`demand.widgetFamilies` 为空时清空缓存并返回 `undefined`；`widgetKnown === false` 时保持回退构建全部三种尺寸。
+
+### Changed
+
+- **实时 WebSocket 健康期间后台调度退避（P1）**：新增 `computeScheduleDelayMs` 与 `syncSchedule()`，游客 WebSocket 正常连接期间自动将 `scheduled()` 周期退避至至少 15 秒（对齐服务 15s / 服务器 30s REST 对账），断线降级、关闭 `liveUpdates` 或切换 PAT 时立即恢复原始 `refreshInterval`；同时移除空 `refreshAll()` 末尾无条件的 `$metrix.invalidate()`，减少无效 `render()`。
+
 ## 2.4.0 - 2026-12-18
 
 ### Added

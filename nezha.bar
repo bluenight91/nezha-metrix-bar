@@ -4,7 +4,7 @@
      notch="true"
      keep-alive="true"
      category="monitoring"
-     version="2.4.0"
+     version="2.4.1"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBkPSJNMjEuMSAwdjE4Ni4yTDE1Mi40IDI2OCA0NjMuOCA3OC42IDQ0MS43IDc3VjB6IiBzdHlsZT0iZmlsbC1ydWxlOmV2ZW5vZGQ7Y2xpcC1ydWxlOmV2ZW5vZGQ7ZmlsbDojMGE5NGYyIi8+PHBhdGggZD0iTTE2My45IDM3MCAyMS4xIDI3OS45djEyOC4zTDIzMC43IDUxMmwyMDkuNi0xMDMuOFYxNzUuOEw0OTEgOTMuM3oiIHN0eWxlPSJmaWxsLXJ1bGU6ZXZlbm9kZDtjbGlwLXJ1bGU6ZXZlbm9kZDtmaWxsOiMwMzM4ZDYiLz48L3N2Zz4="
      description="Monitor Nezha servers, service probes, cycle traffic, and live alerts from your menu bar, notch, and desktop widgets."
      license="AGPL-3.0-only"
@@ -1688,6 +1688,32 @@ function shouldPollInbox({
   return nowMs - lastInboxRefresh >= intervalMs;
 }
 
+function resolveWidgetFamilies(demand) {
+  if (!demand || !demand.widgetKnown) return ["small", "medium", "large"];
+  return Array.isArray(demand.widgetFamilies) ? demand.widgetFamilies : [];
+}
+
+function shouldRebuildWidgetCache({
+  hasCache = false,
+  cachedAt = 0,
+  cachedSig = "",
+  nextSig = "",
+  nowMs = Date.now(),
+  throttleMs = 60000,
+  force = false,
+} = {}) {
+  if (force || !hasCache) return true;
+  if (cachedSig !== nextSig) return true;
+  if (!Number.isFinite(cachedAt) || cachedAt <= 0) return true;
+  if (nowMs < cachedAt) return true;
+  return nowMs - cachedAt >= throttleMs;
+}
+
+function computeScheduleDelayMs({ refreshSec = 5, wsHealthy = false } = {}) {
+  const baseMs = Math.max(2, Number(refreshSec) || 5) * 1000;
+  return wsHealthy ? Math.max(15000, baseMs) : baseMs;
+}
+
 const svgIcon = (paths, strokeWidth = 1.9) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
@@ -2101,6 +2127,30 @@ let lastTitle = "Nezha";
 let lastWidgetConfig = "";
 let cachedPanelTree = null;
 let cachedPanelSig = "";
+const WIDGET_THROTTLE_MS = 60000;
+let cachedWidgetTrees = null;
+let cachedWidgetAt = 0;
+let cachedWidgetSig = "";
+let widgetForceVersion = 0;
+let widgetForcePending = false;
+let scheduledDelayMs = 0;
+
+function clearWidgetCache() {
+  cachedWidgetTrees = null;
+  cachedWidgetAt = 0;
+  cachedWidgetSig = "";
+}
+
+function isWSHealthy() {
+  return Boolean(liveUpdates && !apiToken && ws && ws.readyState === 1 && !wsDegraded);
+}
+
+function syncSchedule(force = false) {
+  const nextMs = computeScheduleDelayMs({ refreshSec, wsHealthy: isWSHealthy() });
+  if (!force && nextMs === scheduledDelayMs) return;
+  scheduledDelayMs = nextMs;
+  try { $metrix.schedule(nextMs); } catch {}
+}
 let activeNotchActivity = null;
 let networkOnline = true;
 let runtimePhase = "live";
@@ -2504,6 +2554,9 @@ function resetConnectionState() {
   pendingInboxDelete = null;
   cachedPanelTree = null;
   cachedPanelSig = "";
+  clearWidgetCache();
+  widgetForcePending = false;
+  syncSchedule();
 }
 
 function syncInputs(env) {
@@ -2531,6 +2584,8 @@ function syncInputs(env) {
     if (!apiToken) alertRules = [];
     cachedPanelTree = null;
     cachedPanelSig = "";
+    clearWidgetCache();
+    syncSchedule();
   }
   authMode = apiToken ? "pat" : "guest";
   const nextLive = inputs.liveUpdates !== false && inputs.liveUpdates !== "false";
@@ -2539,12 +2594,13 @@ function syncInputs(env) {
     if (!liveUpdates || apiToken) {
       disconnectWS();
       wsDegraded = false;
+      syncSchedule();
     }
   }
   const nextSec = Math.max(2, Number(inputs.refreshInterval) || 5);
   if (nextSec !== refreshSec) {
     refreshSec = nextSec;
-    try { $metrix.schedule(refreshSec * 1000); } catch {}
+    syncSchedule();
   }
   const tf = String(inputs.trayFormat || "online_total");
   if (["online_total", "total", "online_both", "online", "stacked_rate", "rate_spark", "cpu_spark"].includes(tf)) {
@@ -2678,6 +2734,7 @@ function connectWS() {
     wsEverOpened = true;
     wsAttempts = 0;
     wsDegraded = false;
+    syncSchedule();
     $metrix.invalidate();
   };
   ws.onmessage = ev => {
@@ -2695,6 +2752,7 @@ function connectWS() {
     ws = null;
     wsAttempts += 1;
     wsDegraded = true;
+    syncSchedule();
     $metrix.invalidate();
     const generation = connectionGeneration;
     reconnectTimer = setTimeout(() => {
@@ -2721,11 +2779,23 @@ function beginDomain(name) {
   return true;
 }
 
+function flushPendingWidgetForce() {
+  if (!widgetForcePending || inflightDomains.size > 0 || forcePending.size > 0) return false;
+  widgetForcePending = false;
+  widgetForceVersion += 1;
+  return true;
+}
+
 function endDomain(name) {
   inflightDomains.delete(name);
   inflight = inflightDomains.size > 0;
+  if (forcePending.delete(name)) {
+    $metrix.invalidate();
+    void runDomain(name);
+    return;
+  }
+  flushPendingWidgetForce();
   $metrix.invalidate();
-  if (forcePending.delete(name)) void runDomain(name);
 }
 
 function runDomain(name) {
@@ -3071,11 +3141,12 @@ function toggleInboxRead(alert) {
 async function refreshAll({ force = false } = {}) {
   if (!baseURL) return;
   if (force) {
+    widgetForcePending = true;
     for (const name of inflightDomains) forcePending.add(name);
   }
   const now = Date.now();
   const initial = !lastServerRefresh;
-  const wsHealthy = liveUpdates && !apiToken && ws && ws.readyState === 1 && !wsDegraded;
+  const wsHealthy = isWSHealthy();
   const demand = readOutputs();
   const tasks = [];
   if (force || initial || now - lastServerRefresh >= (wsHealthy ? 30000 : refreshSec * 1000)) {
@@ -3098,6 +3169,7 @@ async function refreshAll({ force = false } = {}) {
   }
   await Promise.all(tasks);
   if (liveUpdates && !apiToken && (!ws || ws.readyState > 1)) connectWS();
+  syncSchedule();
 
   const wantsServerWidgetLarge = widgetMode === "server" && (!demand.widgetKnown || demand.widgetFamilies.includes("large"));
   const wantsPanelDetails = !demand.known || demand.panel;
@@ -3113,7 +3185,9 @@ async function refreshAll({ force = false } = {}) {
     const cached = metricsCache.get(key);
     if (!cached || !cached.loadedAt || Date.now() - cached.loadedAt > 60000) void loadMetrics(id, activePeriod);
   }
-  $metrix.invalidate();
+  if (flushPendingWidgetForce()) {
+    $metrix.invalidate();
+  }
 }
 
 function launchRefresh() { void refreshAll({ force: true }); }
@@ -5170,24 +5244,103 @@ function attentionWidget(family, stale = null) {
   );
 }
 
-function widgetSummary(family) {
+function widgetSummary(family, precomputedStale) {
   const t = T();
   if (!baseURL) return widgetMessage("Nezha", t.widgetSetup);
   if (!loadedAt) return widgetMessage("Nezha", error || t.widgetLoading);
-  const stale = formatStaleNotice({ loadedAt, error, nowMs: Date.now(), refreshSec, locale });
+  const stale = precomputedStale !== undefined
+    ? precomputedStale
+    : formatStaleNotice({ loadedAt, error, nowMs: Date.now(), refreshSec, locale });
   if (widgetMode === "server") return serverWidget(family, stale);
   if (widgetMode === "traffic") return trafficWidget(family, stale);
   if (widgetMode === "attention") return attentionWidget(family, stale);
   return overviewWidget(family, stale);
 }
 
+function widgetCacheSignature({ families, stale, nowMs, summary, attention, resolvedServer }) {
+  const parts = [
+    baseURL ? 1 : 0,
+    loadedAt > 0 ? 1 : 0,
+    error || "",
+    stale ? `${stale.failed ? 1 : 0}:${stale.text}` : "",
+    widgetMode,
+    families.join(","),
+    locale,
+    $metrix?.platform || "",
+    supportsMulticolorWidgetLogo($metrix?.appVersion) ? 1 : 0,
+    caps.widgetChart ? 1 : 0,
+    widgetForceVersion,
+  ];
+  if (baseURL && loadedAt > 0) {
+    if (widgetMode === "overview") {
+      const hasOverviewChart = families.includes("large") && caps.widgetChart && fleetHistory.length > 1 ? 1 : 0;
+      parts.push(summary.online, summary.total, attention.length, hasOverviewChart);
+    } else if (widgetMode === "server") {
+      if (resolvedServer && resolvedServer.status === "ok") {
+        const srv = resolvedServer.server;
+        parts.push("ok", String(srv.id), String(srv.name || ""), isServerOnline(srv, nowMs) ? 1 : 0);
+        if (families.includes("large")) {
+          const activePeriod = resolveDetailPeriod(detailPeriod, !!apiToken);
+          const cache = metricsCache.get(`${srv.id}:${activePeriod}`) || {};
+          parts.push(activePeriod, cache.loadedAt || 0, cache.loading ? 1 : 0);
+        }
+      } else {
+        parts.push(resolvedServer ? resolvedServer.status : "empty");
+      }
+    } else if (widgetMode === "traffic") {
+      const topSig = cycleTransfers
+        .slice(0, 6)
+        .map(c => `${c.id}:${c.pct >= 95 ? 2 : c.pct >= 80 ? 1 : 0}`)
+        .join(",");
+      parts.push(lastServiceRefresh > 0 ? 1 : 0, cycleTransfers.length, topSig);
+    } else if (widgetMode === "attention") {
+      parts.push(attention.map(i => `${i.id}:${i.severity || ""}`).join(","));
+    }
+  }
+  return parts.join("|");
+}
+
 function widgetTrees(demand) {
-  if (demand && demand.widgetKnown && demand.widgetFamilies.length === 0) return undefined;
-  return {
-    small: widgetSummary("small"),
-    medium: widgetSummary("medium"),
-    large: widgetSummary("large"),
-  };
+  const families = resolveWidgetFamilies(demand);
+  if (!families.length) {
+    clearWidgetCache();
+    return undefined;
+  }
+  const nowMs = Date.now();
+  const stale = baseURL && loadedAt > 0
+    ? formatStaleNotice({ loadedAt, error, nowMs, refreshSec, locale })
+    : null;
+  let summary = null;
+  let attention = null;
+  let resolvedServer = null;
+  if (baseURL && loadedAt > 0) {
+    if (widgetMode === "overview" || widgetMode === "attention") {
+      const allServers = Array.from(servers.values());
+      attention = buildAttention({ servers: allServers, services: serviceRows, alertRules, cycleTransfers, nowMs }).items;
+      if (widgetMode === "overview") summary = summarizeScoped(allServers, nowMs);
+    } else if (widgetMode === "server") {
+      resolvedServer = resolveWidgetServer(servers, widgetServer || selectedServerId || "");
+    }
+  }
+  const nextSig = widgetCacheSignature({ families, stale, nowMs, summary, attention, resolvedServer });
+  if (!shouldRebuildWidgetCache({
+    hasCache: Boolean(cachedWidgetTrees),
+    cachedAt: cachedWidgetAt,
+    cachedSig: cachedWidgetSig,
+    nextSig,
+    nowMs,
+    throttleMs: WIDGET_THROTTLE_MS,
+  })) {
+    return cachedWidgetTrees;
+  }
+  const next = {};
+  for (const family of families) {
+    next[family] = widgetSummary(family, stale);
+  }
+  cachedWidgetTrees = next;
+  cachedWidgetAt = nowMs;
+  cachedWidgetSig = nextSig;
+  return cachedWidgetTrees;
 }
 
 function notchKpiCard(key, label, value, hexColor, sparkKey, valueColor = "text") {
@@ -5555,6 +5708,7 @@ function recoverAfterWake() {
     disconnectWS();
     connectWS();
   }
+  syncSchedule();
   lastServerRefresh = 0;
   lastServiceRefresh = 0;
   lastMetadataRefresh = 0;
@@ -5614,7 +5768,7 @@ export default {
     runtimePhase = isPreflight ? "preflight" : "live";
     ensureMediaListeners();
     syncInputs(env);
-    try { $metrix.schedule(refreshSec * 1000); } catch {}
+    syncSchedule();
     await detectHostLocale();
     if ($metrix && typeof $metrix.caniuse === "function" && !capsProbed) {
       await probeCapabilities();
@@ -5675,6 +5829,9 @@ export default {
     if (name === "lifecycle" && payload && payload.type === "stop") {
       clearPanelAttention();
       syncedAllWorkspaces = null;
+      scheduledDelayMs = 0;
+      widgetForcePending = false;
+      clearWidgetCache();
       teardownMediaListeners();
       if (menuOpenTimer) {
         clearTimeout(menuOpenTimer);
